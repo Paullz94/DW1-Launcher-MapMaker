@@ -2,13 +2,15 @@
 
 Manage mod profiles and create maps for the US version of Digimon World on Windows 10 or 11 (64-bit). This is an unofficial fan project.
 
-[Windows test builds](https://github.com/Paullz94/DW1-Launcher-MapMaker/releases) · [What's changed](CHANGELOG.md) · [Report a problem](https://github.com/Paullz94/DW1-Launcher-MapMaker/issues/new/choose)
+**[Download Test 2 for Windows x64 · 230 MiB](https://github.com/Paullz94/DW1-Launcher-MapMaker/releases/download/v1.0-test.2/DW1-Paired-Test-2.zip)**
+
+[All releases](https://github.com/Paullz94/DW1-Launcher-MapMaker/releases) · [What's changed](CHANGELOG.md) · [Report a problem](https://github.com/Paullz94/DW1-Launcher-MapMaker/issues/new/choose)
 
 ![Launcher showing the Map Editor button next to Choose game](docs/images/launcher.png)
 
 ## First launch
 
-1. Download **DW1-Paired-Test-2.zip** from [Releases](https://github.com/Paullz94/DW1-Launcher-MapMaker/releases) when available. GitHub's **Code → Download ZIP** contains the project files only.
+1. Download [DW1-Paired-Test-2.zip](https://github.com/Paullz94/DW1-Launcher-MapMaker/releases/download/v1.0-test.2/DW1-Paired-Test-2.zip). GitHub's **Code → Download ZIP** contains the project files only.
 2. Install the [Microsoft Visual C++ x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe). Python is bundled.
 3. Extract the entire archive to a new writable folder, for example `C:\Games\DW1`. Leave the folders beside the executables.
 4. Open **DW1 Launcher.exe**. Click **Map Editor** to start Map Maker, or open `Map Maker\DW1MapMaker.exe` directly.
