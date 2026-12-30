@@ -25,7 +25,7 @@ class LibraryGuide(QObject):
         return False
 
 
-def reference_panel():
+def reference_panel(page):
     panel = QWidget()
     panel.setObjectName("reference")
     panel.setStyleSheet("""
@@ -49,9 +49,27 @@ def reference_panel():
             else:
                 label.setWordWrap(True)
             grid.addWidget(label, row, col)
+    # Qt handles both mouse and keyboard activation of the link. Look up the
+    # actual menu action on demand so the same availability rules apply.
+    link = page.item_link = QLabel(
+        '<a href="items" style="color:#83dfb1">Create custom items</a> · No game files needed.')
+    link.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+    link.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+    link.setAccessibleName("Create custom items without game files")
+    link.setToolTip("Tools → Items")
+    link.linkActivated.connect(lambda _: open_items(page))
+    grid.addWidget(link, 2, 0, 1, 4)
     grid.setColumnStretch(1, 2)
     grid.setColumnStretch(3, 1)
     return panel
+
+
+def open_items(page):
+    from .commands import available
+    for title, _, action in available(page.window()):
+        if title == "Items":
+            action.trigger()
+            return
 
 
 def build_home(page, *, recent_store=None):
@@ -80,8 +98,8 @@ def build_home(page, *, recent_store=None):
         'Expansion': 'Custom maps',
         'Recent Maps': 'Recent maps',
         'Recently opened maps will appear here.': 'Open a map to add it to this list.',
-        'Open and edit original game maps.': 'Explore and edit rooms from your game disc.',
-        'Create and edit custom expansion rooms.': 'Build a new room or continue a project.',
+        'Open and edit original game maps.': 'Edit rooms from your game disc.',
+        'Create and edit custom expansion rooms.': 'Build a room or open a project.',
     }
     for label in content.findChildren(QLabel):
         if label.text() in labels:
@@ -99,7 +117,7 @@ def build_home(page, *, recent_store=None):
     page.recent_panel.layout().setContentsMargins(0, 20, 0, 0)
     page.vanilla_button.setText('Browse original maps')
     page.open_button.setText('Open custom maps')
-    page.recent_panel.layout().addWidget(reference_panel())
+    page.recent_panel.layout().addWidget(reference_panel(page))
     for button, key in ((page.vanilla_button, 'Alt+1'), (page.open_button, 'Alt+2')):
         button.setShortcut(key)
         button.setAccessibleDescription(f"{button.text()} ({key})")

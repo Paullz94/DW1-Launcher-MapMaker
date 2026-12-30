@@ -18,6 +18,15 @@ def install(root):
     app = launcher / "app.py"
     source = app.read_text(encoding="utf-8")
     changes = {
+        "            self.mod_tree.selection_set(retained)": """            self.mod_tree.selection_set(retained)
+            self.mod_tree.focus(retained[0])
+            self.mod_tree.see(retained[0])""",
+        "        if has_mods:\n            self._render_mod_details()": """        if has_mods and self.mod_tree.get_children():
+            self._render_mod_details()
+        elif has_mods:
+            self.mod_detail_panel.grid_remove()
+            self.mod_list_panel.grid_configure(columnspan=2, padx=0)""",
+        "Clear your search to see all mods.": "Press Esc in the search field or click Clear to see all mods.",
         "from .ui_style import COLORS": "from .island_launcher import profile_hint, COLORS",
         "        self._build_ui()": "        self._build_ui()\n        from .island_launcher import finish\n        finish(self)",
         "Choose your Digimon World disc image.": "Select your US Digimon World disc image (.cue).",

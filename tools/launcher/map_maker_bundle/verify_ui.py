@@ -138,6 +138,80 @@ class InterfaceChecks(unittest.TestCase):
                                 for i in range(combo.count()))
                     self.assertGreaterEqual(combo.width(), width + 35)
 
+    def test_item_project_round_trip(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+        from PySide6.QtWidgets import QFileDialog
+        from tools.map_editor.qt.application import MapMakerWindow
+        from tools.map_editor.qt.commands import CommandSearch, available
+
+        def wait_until(ready):
+            for _ in range(150):
+                QTest.qWait(30)
+                if ready():
+                    return
+            self.fail("Editor did not finish loading")
+
+        def items(window):
+            link = window.start.item_link
+            self.assertTrue(link.isVisible())
+            link.setFocus()
+            QTest.keyClick(link, Qt.Key.Key_Tab)
+            QTest.keyClick(link, Qt.Key.Key_Backtab)
+            self.assertTrue(link.hasFocus())
+            QTest.keyClick(link, Qt.Key.Key_Return)
+            wait_until(lambda: window.stack.currentWidget() is not window.start)
+            return window.stack.currentWidget()
+
+        def project_action(window, query, expected):
+            dialog = CommandSearch(window)
+            try:
+                dialog.query.setText(query)
+                row = dialog.results.currentItem()
+                self.assertEqual(row.text(0), expected)
+                self.assertEqual(row.text(1), "Custom items  ›  Project")
+                dialog.matches[0].trigger()
+            finally:
+                dialog.deleteLater()
+
+        page = items(self.window)
+        page.add_button.click()
+        name = page.fields["name"]
+        before = name.text()
+        name.selectAll()
+        QTest.keyClicks(name, "Mint")
+        page.apply_button.click()
+        self.assertTrue(page.dirty)
+        page.undo()
+        self.assertEqual(name.text(), before)
+        page.redo()
+        self.assertEqual(name.text(), "Mint")
+        page.project_actions_button.setEnabled(False)
+        self.assertNotIn("Save As", [n for n, _, _ in available(self.window)])
+        page.project_actions_button.setEnabled(True)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "custom items.json"
+            with patch.object(QFileDialog, "getSaveFileName", return_value=(str(path), "")):
+                project_action(self.window, "save as", "Save As")
+            self.assertTrue(path.is_file())
+            self.assertFalse(page.dirty)
+            self.window.close()
+            fresh = MapMakerWindow(None, noninteractive=True)
+            self.addCleanup(fresh.close)
+            fresh.show()
+            self.app.processEvents()
+            new_page = items(fresh)
+            self.assertEqual(new_page.list.count(), 0)
+            with patch.object(QFileDialog, "getOpenFileName", return_value=(str(path), "")):
+                project_action(fresh, "open project", "Open")
+            wait_until(lambda: fresh.stack.currentWidget().list.count() == 1)
+            loaded = fresh.stack.currentWidget()
+            loaded.list.setCurrentRow(0)
+            self.assertEqual(loaded.fields["name"].text(), "Mint")
+            self.assertFalse(loaded.dirty)
+            fresh.close()
+
     def test_event_fields(self):
         from tools.map_editor.qt.event_field_interaction_proof import run_event_field_proof
         with tempfile.TemporaryDirectory() as tmp:

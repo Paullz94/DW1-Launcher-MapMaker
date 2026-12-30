@@ -9,6 +9,10 @@ ALIASES = {
     "open or import": "load dw1map project",
     "editable map": "export dw1map project",
     "playable mod for launcher": "export dw1mod play",
+    "items": "custom items equipment consumable",
+    "character projects": "population",
+    "world projects": "island manager",
+    "original maps": "vanilla maps",
     "new map": "create room custom expansion",
     "map connections": "link exits warp travel entrance",
     "characters and events": "npc dialogue scripts",
@@ -38,6 +42,14 @@ def available(window):
     for menu in (window.studio.file, window.studio.view, window.studio.test, window.studio.tools):
         if menu.menuAction().isVisible() and menu.menuAction().isEnabled() and menu.isEnabled():
             yield from walk(menu, [name(menu.title())])
+
+    page = window.stack.currentWidget()
+    button = getattr(page, "project_actions_button", None)
+    if button is not None and button.isVisible() and button.isEnabled():
+        heading = getattr(page, "island_heading", None)
+        title = heading.findChild(QLabel, "pageTitle") if heading else None
+        path = [title.text(), "Project"] if title else ["Project"]
+        yield from walk(page.project_actions_menu, path)
 
 
 class CommandSearch(QDialog):
@@ -73,6 +85,7 @@ class CommandSearch(QDialog):
             self.results.header().setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch)
         self.results.setColumnWidth(2, 95)
         self.help = QLabel()
+        self.help.setWordWrap(True)
         for widget in (self.query, self.results, self.help):
             layout.addWidget(widget)
         self.entries = list(available(window))
@@ -89,10 +102,24 @@ class CommandSearch(QDialog):
         terms = text.casefold().split()
         self.results.clear()
         self.matches.clear()
+        # Keep menu order for equally good matches. Direct title or path
+        # matches beat aliases such as "project" on the generic import action.
+        groups = ([], [], [])
         for title, path, action in self.entries:
             shortcut = action.shortcut().toString()
-            fields = f"{title} {path} {shortcut} {ALIASES.get(title.casefold(), '')}".casefold()
-            if all(word in fields for word in terms):
+            fields = f"{title} {path} {shortcut}".casefold()
+            aliases = ALIASES.get(title.casefold(), "")
+            if all(word in title.casefold() for word in terms):
+                group = groups[0]
+            elif all(word in fields for word in terms):
+                group = groups[1]
+            elif all(word in fields or word in aliases for word in terms):
+                group = groups[2]
+            else:
+                continue
+            group.append((title, path, shortcut, action))
+        for group in groups:
+            for title, path, shortcut, action in group:
                 self.matches.append(action)
                 row = QTreeWidgetItem(self.results, [title, path, shortcut])
                 row.setToolTip(0, title)

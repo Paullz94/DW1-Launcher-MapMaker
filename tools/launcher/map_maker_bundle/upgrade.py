@@ -31,6 +31,17 @@ def upgrade(archive, root):
     for name in ("00 - START HIER.txt", "README.txt", "Map Maker/README.txt"):
         path = root / name
         text = path.read_text(encoding="utf-8").replace("Map Editor", "Map Maker").replace("Choose game", "Choose disc")
+        text = text.replace("Expansion > New map", "File > New map")
+        text = text.replace("The launcher opens to Mod Manager.", "The launcher opens to the mod library.")
+        text = text.replace("tick the mod", "click Off to turn the mod on")
+        text = text.replace("Click Map Maker to open Map Maker.", "Press Ctrl+M to open Map Maker.")
+        text = text.replace("activate it, and select Play.", "switch to a custom profile, click Off to turn it on, then select Play.")
+        text = text.replace("To play an exported map:", """Keyboard shortcuts
+Launcher    Ctrl+M opens Map Maker. Ctrl+N creates a profile. Ctrl+I installs a mod.
+Map Maker   Ctrl+K finds commands. Try "items", "exit" or "game files".
+            You can create custom items without connecting a game.
+
+To play an exported map:""")
         path.write_text(text, encoding="utf-8")
     with zipfile.ZipFile(output, "x", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:
         for path in sorted(root.rglob("*")):

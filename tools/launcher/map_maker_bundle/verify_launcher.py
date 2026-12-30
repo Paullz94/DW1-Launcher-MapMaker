@@ -1,0 +1,88 @@
+"""Exercise the unpacked launcher's real Tk widgets with a disposable library."""
+from pathlib import Path
+import sys
+import tempfile
+import time
+import tkinter as tk
+import traceback
+import unittest
+
+from PIL import Image, ImageTk  # Use native libraries before loading the Windows package.
+
+
+class LauncherChecks(unittest.TestCase):
+    def setUp(self):
+        from tools.launcher import app, standalone_controller, standalone_tool_service
+        self.errors = []
+        self.addCleanup(self.assertEqual, self.errors, [])
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.window = tk.Tk()
+        self.launcher = app.LauncherApp(
+            self.window, repository_root=bundle / "Resources", user_data_root=self.home,
+            controller_factory=standalone_controller.StandaloneController,
+            tool_service_factory=standalone_tool_service.StandaloneNoTools)
+        self.addCleanup(self.launcher.close)
+        self.window.report_callback_exception = self.record_error
+        self.launcher._show_error = lambda title, detail, *args: self.errors.append(f"{title} - {detail}")
+        self.window.geometry("920x680")
+        self.settle()
+
+    def record_error(self, *args):
+        self.errors.append("".join(traceback.format_exception(*args)))
+
+    def settle(self):
+        start = time.monotonic()
+        while time.monotonic() - start < 10:
+            self.window.update()
+            if time.monotonic() - start > .15 and not self.launcher._busy:
+                return
+            time.sleep(.01)
+        self.fail("Launcher did not finish refreshing")
+
+    def test_library_navigation(self):
+        app = self.launcher
+        tree = app.mod_tree
+        self.assertFalse(app.remove_mod_button.winfo_ismapped())
+        self.assertFalse(app.mod_detail_panel.winfo_ismapped())
+        self.assertTrue(app.empty_mods_notice.winfo_ismapped())
+        self.assertLessEqual(app.empty_mods_notice.winfo_width(), tree.winfo_width())
+        paths = [app.controller.paths["mods"] / f"Example{i:02}.DW1mod" for i in range(40)]
+        if sys.platform == "win32":
+            for path in paths:
+                path.write_bytes(b"invalid")
+        else:
+            # The bundled example verifier checks Windows-specific ZIP bytes.
+            # Exercise only view state on non-Windows hosts.
+            from dataclasses import replace
+            from tools.launcher.mod_registry import ModInventoryEntry
+            errors = tuple(ModInventoryEntry(path, None, "Invalid package") for path in paths)
+            snapshot = replace(app.snapshot, inventory=errors)
+            app.controller.refresh = lambda: snapshot
+        app.refresh_async()
+        self.settle()
+        rows = tree.get_children()
+        self.assertEqual(len(rows), 40)
+        last = rows[-1]
+        self.assertEqual(tree.set(last, "enabled"), "Error")
+        tree.selection_set(last)
+        app.refresh_async()
+        self.settle()
+        self.assertEqual(tree.focus(), last)
+        self.assertTrue(tree.bbox(last))
+        self.assertIn("Unavailable", app.detail_text.get("1.0", "end"))
+        app.mod_query.set("missing")
+        self.window.update()
+        self.assertFalse(app.mod_detail_panel.winfo_ismapped())
+        self.assertTrue(app.empty_mods_notice.winfo_ismapped())
+        self.assertTrue(app.remove_mod_button.instate(["disabled"]))
+        app.search_clear.invoke()
+        self.window.update()
+        self.assertTrue(app.mod_detail_panel.winfo_ismapped())
+        self.assertFalse(app.empty_mods_notice.winfo_ismapped())
+        self.assertEqual(len(tree.get_children()), 40)
+
+
+if __name__ == "__main__":
+    bundle = Path(sys.argv.pop(1)).resolve()
+    sys.path.insert(0, str(bundle / "_internal"))
+    unittest.main()
