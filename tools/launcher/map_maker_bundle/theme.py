@@ -8,22 +8,40 @@ from . import base_theme
 
 class SetupStyle(QObject):
     def eventFilter(self, obj, event):
-        if (event.type() == QEvent.Type.Show and isinstance(obj, QDialog)
-                and obj.windowTitle() == "Game files" and not obj.property("pairedSetup")):
+        if event.type() == QEvent.Type.Show and type(obj).__name__ == "MapMakerWindow" and hasattr(obj, "studio"):
+            from .commands import install
+            install(obj)
+        if event.type() != QEvent.Type.Show or not isinstance(obj, QDialog):
+            return False
+        if obj.property("pairedSetup"):
+            return False
+        if type(obj).__name__ in ("NodeEditDialog", "EventTemplateDialog") and obj.isWindow():
+            obj.setProperty("pairedSetup", True)
+            obj.layout().setContentsMargins(18, 16, 18, 16)
+            obj.layout().setSpacing(10)
+            screen = obj.screen().availableGeometry()
+            obj.resize(min(640, screen.width() - 40), min(660, screen.height() - 80))
+            for label in obj.findChildren(QLabel):
+                if label.text() == "Advanced source metadata. Invalid or disconnected flows are rejected.":
+                    label.setText("Connect every step and fix any errors before saving.")
+                elif label.text() == "Choose a starting flow. Edit it anytime.":
+                    label.setText("Choose an event template")
+                    label.setStyleSheet("font-size:19px; font-weight:700;")
+            for button in obj.findChildren(QPushButton):
+                if button.text() in ("Done", "Create Event"):
+                    button.setStyleSheet(action_style("QPushButton", True))
+        if obj.windowTitle() == "Game files":
             obj.setProperty("pairedSetup", True)
             obj.setStyleSheet(obj.styleSheet() + """
-                QDialog, QScrollArea, QScrollArea > QWidget > QWidget {background:#18222c;}
+                QDialog, QScrollArea, QScrollArea > QWidget > QWidget {background:#162628;}
                 QLabel#home_card_title {font-size:21px; font-weight:600; color:#f1f5f9;}
                 QLabel#muted {color:#b4c2cf;}
-                QPushButton {padding:8px 15px; border-radius:4px;}
-                QPushButton#primary {background:#58d4b0; color:#09241e; border:1px solid #58d4b0;}
-                QPushButton#primary:hover {background:#82e4c4;}
             """)
             for label in obj.findChildren(QLabel):
                 if label.text() == 'Game files':
                     label.setText('Connect your game')
                 elif label.text().startswith('Import your Digimon World (USA) CUE/BIN for game testing'):
-                    label.setText('Choose the US disc (.cue) to edit and playtest maps. Keep the .bin files alongside it. An extracted folder also works for editing.')
+                    label.setText('To edit and playtest, choose the US disc image (.cue). Keep the .bin files in the same folder.')
                 elif label.text() == 'Connect your game files before editing a map.':
                     label.setText('Your original files stay unchanged.')
             for button in obj.findChildren(QPushButton):
@@ -31,25 +49,62 @@ class SetupStyle(QObject):
                     button.setText('Select disc (.cue)…')
                 elif button.text() == 'Choose Game Folder…':
                     button.setText('Open extracted folder…')
-            obj.resize(min(530, obj.width()), min(365, obj.height()))
+                    layout = button.parentWidget().layout()
+                    layout.setSpacing(13)
+                    hint = QLabel("Only editing? You can also use an extracted game folder.")
+                    hint.setWordWrap(True)
+                    layout.insertWidget(layout.indexOf(button), hint)
+            obj.setStyleSheet(obj.styleSheet() + action_style("QPushButton") + action_style("QPushButton#primary", True))
+            obj.resize(560, 368)
         return False
 
 
+
+def action_style(selector, primary=False):
+    """Keep control semantics and text in Qt. Use the supplied nine-slice artwork."""
+    def state(suffix, image, ink):
+        return f"""
+        {selector}{suffix} {{
+            background:transparent; color:{ink}; border-radius:0;
+            border-width:4px; border-style:solid; border-color:transparent;
+            border-image:url(island:{image}.png) 4 4 4 4 stretch stretch;
+        }}"""
+    return (f"{selector} {{padding:5px 17px; font-weight:600;}}"
+            + state('', 'rect-accent' if primary else 'rect-basic', '#ffffff')
+            + state(':hover', 'rect-accent-hover' if primary else 'rect-hover', '#ffffff')
+            + state(':focus', 'border-accent-hover', '#93f7bf')
+            + state(':pressed', 'border-basic', '#ffffff')
+            + state(':disabled', 'border-basic', '#a7b6b0'))
+
+
 def apply_theme(application):
-    base_theme.apply_theme(application)
+    from pathlib import Path
+    from PySide6.QtCore import QDir
+    QDir.setSearchPaths('island', [str(Path(__file__).parent / 'island')])
     if hasattr(application, '_paired_setup'):
         return
+    base_theme.apply_theme(application)
     application._paired_setup = SetupStyle(application)
     application.installEventFilter(application._paired_setup)
     font = next((f for f in ('Segoe UI', 'DejaVu Sans', 'Arial') if f in QFontDatabase.families()), 'sans-serif')
     application.setStyleSheet(application.styleSheet() + """
         QWidget {font-family:'%s';}
-        QMenu {padding:4px; background:#1b2631; border:1px solid #354450;}
-        QMenu::item {padding:6px 26px 6px 12px;}
-        QMenu::item:selected, QMenuBar::item:selected {background:#284942;}
-        QToolButton:hover {background:#30424c;}
-        QToolButton:checked {background:#23594f;}
-        QLineEdit:focus, QComboBox:focus, QPushButton:focus, QToolButton:focus {border-color:#68d6bb;}
-        QScrollBar::handle {background:#46596a; border-radius:4px;}
-        QScrollBar::handle:hover {background:#627789;}
-    """ % font)
+        QMainWindow, QDialog, QWidget:window {background:#0e191b;}
+        QDockWidget, QFrame#panel, QToolBar, QStatusBar, QTabWidget::pane {
+            background:#162628; border:1px solid #324a48;}
+        QStatusBar::item {border:0;}
+        QMenu {padding:5px; background:#162628; border:1px solid #415d7e;}
+        QMenu::item {padding:7px 30px 7px 13px;}
+        QMenu::item:selected, QMenuBar::item:selected, QToolButton:hover {background:#294668;}
+        QToolButton:checked, QTabBar::tab:selected {background:#204963; color:#88f5ed; border-bottom:2px solid #4ddacc;}
+        QLabel#muted {color:#b4c6de;}
+        QScrollArea, QScrollArea > QWidget > QWidget {background:#162628;}
+        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QPlainTextEdit, QTextEdit, QListWidget, QTreeWidget {
+            background:#101e20; color:#f1f6ff; border:1px solid #3b5853;
+            selection-background-color:#335e8c; selection-color:white;}
+        QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus,
+        QToolButton:focus, QListView:focus, QTreeView:focus {border:1px solid #65dfda;}
+        QScrollBar::handle {background:#4a6382; border-radius:4px;}
+        QScrollBar::handle:hover {background:#738eac;}
+        QToolTip {background:#203654; color:white; padding:5px; border:1px solid #547395;}
+    """ % font + action_style('QPushButton') + action_style('QPushButton#primary', True))

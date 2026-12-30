@@ -1,0 +1,143 @@
+"""Find visible editor commands without duplicating their handlers or permissions."""
+from PySide6.QtCore import Qt, QEvent
+from PySide6.QtGui import QAction
+from PySide6.QtWidgets import (QAbstractItemView, QDialog, QHeaderView, QLabel,
+                               QLineEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
+
+ALIASES = {
+    "game files": "disc cue bin import folder setup",
+    "open or import": "load dw1map project",
+    "editable map": "export dw1map project",
+    "playable mod for launcher": "export dw1mod play",
+    "new map": "create room custom expansion",
+    "map connections": "link exits warp travel entrance",
+    "characters and events": "npc dialogue scripts",
+    "map behaviour and audio": "behavior music sound",
+    "autosave": "backup automatic save",
+}
+
+
+def name(text):
+    return text.split("\t")[0].replace("&", "").rstrip(".…")
+
+
+def available(window):
+    """Read the current menu tree on each opening, including nested visibility."""
+    def walk(menu, path):
+        for action in menu.actions():
+            if not action.isVisible() or not action.isEnabled() or action.isSeparator():
+                continue
+            title = name(action.text())
+            if action.menu():
+                yield from walk(action.menu(), path + [title])
+            elif title and action is not window.find_command:
+                yield title, "  ›  ".join(path), action
+                if action is window.studio.advanced_picker:
+                    yield from walk(window.studio.category_menus["Advanced"], path + [title])
+
+    for menu in (window.studio.file, window.studio.view, window.studio.test, window.studio.tools):
+        if menu.menuAction().isVisible() and menu.menuAction().isEnabled() and menu.isEnabled():
+            yield from walk(menu, [name(menu.title())])
+
+
+class CommandSearch(QDialog):
+    def __init__(self, window):
+        super().__init__(window)
+        self.setWindowTitle("Find a command")
+        self.setObjectName("islandSearch")
+        self.resize(min(750, window.width() - 42), min(485, window.height() - 48))
+        self.setStyleSheet("""
+            QDialog#islandSearch {background:#0e191b;}
+            QLineEdit {font-size:16px; padding:10px;}
+            QTreeWidget {background:#162628; border:0; outline:0;}
+            QTreeWidget::item {padding:8px 4px; border-bottom:1px solid #29413e;}
+            QTreeWidget::item:selected {background:#205346; color:white;}
+            QTreeWidget::item:hover:!selected {background:#21443d;}
+            QHeaderView::section {background:#0e191b; color:#83dfb1; padding:7px; border:0;}
+            QLabel {color:#bed6cd;}
+        """)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 18, 18, 14)
+        self.query = QLineEdit()
+        self.query.setAccessibleName("Find a command")
+        self.query.setPlaceholderText("Search by task, menu or shortcut")
+        self.query.setClearButtonEnabled(True)
+        self.results = QTreeWidget()
+        self.results.setAccessibleName("Available commands")
+        self.results.setHeaderLabels(["Command", "Menu", "Shortcut"])
+        self.results.setRootIsDecorated(False)
+        self.results.setUniformRowHeights(True)
+        self.results.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.results.header().setStretchLastSection(False)
+        for column in (0, 1):
+            self.results.header().setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch)
+        self.results.setColumnWidth(2, 95)
+        self.help = QLabel()
+        for widget in (self.query, self.results, self.help):
+            layout.addWidget(widget)
+        self.entries = list(available(window))
+        self.matches = []
+        self.query.textChanged.connect(self.filter)
+        self.query.returnPressed.connect(self.choose)
+        self.query.installEventFilter(self)
+        self.results.itemClicked.connect(self.choose)
+        self.results.itemActivated.connect(self.choose)
+        self.filter("")
+        self.query.setFocus()
+
+    def filter(self, text):
+        terms = text.casefold().split()
+        self.results.clear()
+        self.matches.clear()
+        for title, path, action in self.entries:
+            shortcut = action.shortcut().toString()
+            fields = f"{title} {path} {shortcut} {ALIASES.get(title.casefold(), '')}".casefold()
+            if all(word in fields for word in terms):
+                self.matches.append(action)
+                row = QTreeWidgetItem(self.results, [title, path, shortcut])
+                row.setToolTip(0, title)
+                row.setToolTip(1, path)
+        if self.matches:
+            self.results.setCurrentItem(self.results.topLevelItem(0))
+            self.results.scrollToTop()
+            self.help.setText("↑ ↓  Select      Enter  Run command      Esc  Close")
+        else:
+            self.help.setText("No matches here. Try a shorter search or open a map for more tools.")
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.KeyPress and event.key() in (Qt.Key.Key_Down, Qt.Key.Key_Up):
+            delta = 1 if event.key() == Qt.Key.Key_Down else -1
+            index = self.results.indexOfTopLevelItem(self.results.currentItem()) + delta
+            if 0 <= index < len(self.matches):
+                self.results.setCurrentItem(self.results.topLevelItem(index))
+            return True
+        return False
+
+    def choose(self, *_):
+        index = self.results.indexOfTopLevelItem(self.results.currentItem())
+        if self.isVisible() and 0 <= index < len(self.matches):
+            self.selected = self.matches[index]
+            self.accept()
+
+
+def search(window):
+    dialog = CommandSearch(window)
+    try:
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            for _, _, action in available(window):
+                if action is getattr(dialog, "selected", None):
+                    action.trigger()
+                    break
+    finally:
+        dialog.deleteLater()
+
+
+def install(window):
+    if hasattr(window, "find_command"):
+        return
+    menu = window.studio.tools
+    action = window.find_command = QAction("Find a command…", window)
+    action.setShortcut("Ctrl+K")
+    window.addAction(action)
+    menu.insertAction(menu.actions()[0], action)
+    action.triggered.connect(lambda: search(window))

@@ -1,0 +1,56 @@
+"""Install the Island interface into a newly extracted, verified bundle."""
+from pathlib import Path
+import shutil
+
+HERE = Path(__file__).parent
+
+
+def install(root):
+    launcher = root / "_internal/tools/launcher"
+    editor = root / "Map Maker/_internal/tools/map_editor/qt"
+    for folder in (launcher, editor):
+        target = folder / "island"
+        target.mkdir(parents=True)
+        for name in ("rect-basic.png", "rect-hover.png", "rect-accent.png", "rect-accent-hover.png",
+                     "border-basic.png", "border-accent-hover.png", "Forest-LICENSE.txt"):
+            shutil.copyfile(HERE / "island" / name, target / name)
+    shutil.copyfile(HERE / "island_launcher.py", launcher / "island_launcher.py")
+    app = launcher / "app.py"
+    source = app.read_text(encoding="utf-8")
+    changes = {
+        "from .ui_style import COLORS": "from .island_launcher import profile_hint, COLORS",
+        "        self._build_ui()": "        self._build_ui()\n        from .island_launcher import finish\n        finish(self)",
+        "Choose your Digimon World disc image.": "Select your US Digimon World disc image (.cue).",
+        "The Map Editor can stay open.": "Map Maker can stay open.",
+        "Click a mod to see what it adds.": "Use the arrow keys to browse the list. In a custom profile, click On or Off to change a mod’s state.",
+        '        self.detail_text.insert("end", body, ("body",))': """        self.detail_text.insert("end", profile_hint(self, entry) + "\\n", ("guide",))
+        self.detail_text.insert("end", body, ("body",))""",
+        '                iid=str(entry.path),\n                values=(': '                iid=str(entry.path),\n                tags=("enabled",) if package_enabled else (),\n                values=(',
+        '"☑" if package_enabled else "☐"': '"On" if package_enabled else "Off"',
+        'values=("!", entry.path.stem': 'tags=("unavailable",), values=("Error", entry.path.stem',
+        'self.search_entry.selection_range(0, "end")': '''self.search_entry.selection_range(0, "end")
+        elif not self._busy:
+            self.status_label.configure(text="Install a mod with Ctrl+I before searching.")''',
+        'Choose another profile to enable mods. Vanilla stays unchanged.': 'Vanilla keeps mods off. Choose a profile or create one with Ctrl+N.',
+        "Choose game": "Choose disc…",
+        'text=f"{event.label} closed"': 'text="Map Maker closed" if event.label == "map-editor" else f"{event.label} closed"',
+        "Mod Manager": "Mod library",
+        "You can play Vanilla without mods.": "Play the original game with the Vanilla profile. To use a .dw1mod file, install it and enable it in a new profile.",
+        "Original game · mods off": "Vanilla  ·  Mods off",
+        "Support report...": "Support report…",
+        "text='Disc not selected'": "text='Ctrl+M  Map Maker     Ctrl+I  Install mod     F5  Refresh'",
+        "        if has_mods:\n            self.mod_tree.configure": """        if has_mods:
+            self.remove_mod_button.pack(side="left")
+        else:
+            self.remove_mod_button.pack_forget()
+        if has_mods:
+            self.mod_tree.configure""",
+    }
+    for old, new in changes.items():
+        if source.count(old) != 1:
+            raise ValueError(f"Unexpected launcher source near {old!r}")
+        source = source.replace(old, new)
+    source = source.replace('text="Map Editor"', 'text="Map Maker"')
+    compile(source, str(app), "exec")
+    app.write_text(source, encoding="utf-8")
+    app.with_suffix(".pyc").unlink(missing_ok=True)

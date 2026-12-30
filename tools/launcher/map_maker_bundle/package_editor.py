@@ -9,7 +9,7 @@ from PyInstaller.archive.writers import CArchiveWriter as Archive
 HERE = Path(__file__).parent
 
 
-def rebuild(exe):
+def rebuild(exe, *, test2=False):
     archive = CArchiveReader(str(exe))
     pyz = archive.open_embedded_archive('PYZ.pyz')
     offset, size, _, compressed, kind = archive.toc['PYZ.pyz']
@@ -21,9 +21,17 @@ def rebuild(exe):
     index = struct.unpack_from('!i', data, 8)[0]
     del data[index:]
     entries = dict(pyz.toc)
-    for name in ('theme', 'home', 'event_field_interaction_proof'):
+    modules = ["theme", "home", "specialist_presentation", "commands"]
+    if not test2:
+        modules.append("event_field_interaction_proof")
+    for name in modules:
         module = 'tools.map_editor.qt.' + name
-        entries['tools.map_editor.qt.base_' + name] = entries[module]
+        base = "tools.map_editor.qt.base_" + name
+        if test2 and name in ("theme", "home"):
+            if base not in entries:
+                raise ValueError(f"Missing original {name} module")
+        elif name != "commands":
+            entries[base] = entries[module]
         code = compile((HERE / (name + '.py')).read_text(encoding='utf-8'), module.replace('.', '/') + '.py', 'exec')
         block = zlib.compress(marshal.dumps(code), 9)
         entries[module] = (0, len(data), len(block))

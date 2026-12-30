@@ -66,6 +66,8 @@ if __name__ == "__main__":
     from package_editor import rebuild
     rebuild(root / "Map Maker/DW1MapMaker.exe")
     pair(root)
+    from presentation import install
+    install(root)
     from instructions import update
     update(root, digest(root / "Map Maker/DW1MapMaker.exe"))
     with zipfile.ZipFile(output, "x", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:

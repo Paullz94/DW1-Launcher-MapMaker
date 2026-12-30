@@ -1,0 +1,24 @@
+{
+  "status": "passed",
+  "scope": "synthetic_event_ui_interactions",
+  "checks": [
+    "menu_authored_distinct_true_false_dialogues",
+    "header_undo_redo_content",
+    "wheel_zoom_retains_content_and_items",
+    "node_gesture_retains_items_and_authors_layout",
+    "header_save_original_guarded_writer",
+    "normal_router_reopens_saved_flow",
+    "stale_save_keeps_foreign_metadata_and_dirty_state",
+    "dirty_cancel_preserves_workspace",
+    "dirty_discard_does_not_write",
+    "read_only_component_rejects_authoring",
+    "close_waits_for_running_read"
+  ],
+  "frozen": false,
+  "private_game_inputs_used": false,
+  "gameplay_proven": false,
+  "production_promoted": false,
+  "close_callback_gui_thread": true,
+  "closed_after_task_drain": true,
+  "fixture_sha256": "986b91ef019698763537ecc33d43df4c6223d811b8a3745a7b97f08bd079871a"
+}

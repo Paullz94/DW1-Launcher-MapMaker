@@ -1,16 +1,30 @@
-# Test 2 packaging changes
+# Studio R6 preview
 
-This directory contains the launcher integration, editor styling and synthetic test adjustments. The full application and game engine source are outside the scope of this repository.
+The public Test 2 archive supplies the editor, runtime and launcher. This patch changes the presentation and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
-The packaging script requires the original December 15 V1.0 TEST archive with SHA-256 `ee2d2b2551b3ae73a4ad06f3d493916a6a46455c93707d4ddf4f264e40707184`. It reuses the compiled editor and runtime from that specific distribution. Test 2 is the output. The path tests run without the original archive.
+## Build and verification
 
-From the repository root with Python 3.12 in a virtual environment, run the following commands.
+Use Python 3.12 in a virtual environment. Download [Windows Test 2](https://github.com/Paullz94/DW1-Launcher-MapMaker/releases/download/v1.0-test.2/DW1-Paired-Test-2.zip) and run the following from the repository root. Choose a new output directory. The builder checks the published input SHA-256 before extraction and recalculates the paired editor identity after the UI changes. Only run verification on a trusted build because the tests import its modules.
 
 ```powershell
-python -m unittest discover -s tests/launcher -v
 python -m pip install -r tools/launcher/map_maker_bundle/requirements.txt
-python tools/launcher/map_maker_bundle/build.py ORIGINAL.zip ../DW1-Paired-Test-2
-python -I tools/launcher/map_maker_bundle/verify_package.py "../DW1-Paired-Test-2/Map Maker/DW1MapMaker.exe" -v
+python -m unittest discover -s tests/launcher -v
+python tools/launcher/map_maker_bundle/upgrade.py DW1-Paired-Test-2.zip ../DW1-Island
+python -I tools/launcher/map_maker_bundle/verify_package.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
+python tools/launcher/map_maker_bundle/verify_ui.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
+& "../DW1-Island/Map Maker/DW1MapMaker.exe" --interaction-smoke event-fields --report "$PWD/event-fields.json"
 ```
 
-Use a new output directory. Only verify trusted packages because the verifier loads their code. Rebuilt ZIP timestamps may vary.
+The older build.py path requires the private December 15 archive. Use upgrade.py for the public distribution. Output ZIP timestamps may vary.
+
+## Design and controls
+
+The button surfaces come from [Forest dark by rdbende](https://github.com/rdbende/Forest-ttk-theme/tree/4fdde9530267ffd42443622ce55c5aea2d8c8188/forest-dark), distributed under the [MIT license](island/Forest-LICENSE.txt). Each application includes a copy of the license. The launcher retains the original Test 2 banner. The editor's existing preview loader reads the user's own map data and project files when available. No generated illustrations or new game artwork are bundled.
+
+* In the launcher, Ctrl+M opens Map Maker. Ctrl+I installs a mod. Ctrl+P focuses the profile selector, then Down opens the list. Ctrl+N creates a profile. F5 refreshes the library. Ctrl+F searches installed mods. Escape clears a search. Space toggles a selected mod in a custom profile.
+* In Map Maker, Ctrl+K opens the command search. Type a task such as NPC, exit or CUE. Use Up and Down to select a result, Enter to run it and Escape to close the search.
+* On the map library screen, Alt+G opens Game files. Alt+1 and Alt+2 select original and custom maps once available. Keep the .cue and .bin files together. Use a .dw1map to continue editing. Export a supported, connected map as a .dw1mod for the launcher.
+
+## Remaining checks
+
+Test on Windows 10 and 11 at 100%, 125% and 150% scaling. With your own supported US game, open an original map, create a custom room, set collisions, add a return exit and verify save, reopen, export and play. Test both directions of travel and reload the save. Observe a new user completing these tasks without coaching and check comfort over a long editing session.
