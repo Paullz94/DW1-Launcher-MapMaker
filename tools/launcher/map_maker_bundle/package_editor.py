@@ -48,7 +48,7 @@ def rebuild(exe, *, test2=False):
     if test2:
         modules.extend(("map_browser_shell", "gallery", "qt_test_room_session", "warp_inspector",
                         "vanilla_asset_comparison", "navigation_interaction_proof", "vanilla_interaction_proof",
-                        "vanilla_script_interaction_proof", "application_interaction_proof",
+                        "vanilla_script_interaction_proof", "vanilla_disc_export_proof", "application_interaction_proof",
                         "new_map_wizard", "project_sharing", "npc_spawn_inspector",
                         "npc_spawn_interaction_proof", "standalone_visual_proof",
                         "foreground_wizard_interaction_proof", "interaction_proof_support", "layout_persistence_proof", "editor_shell",

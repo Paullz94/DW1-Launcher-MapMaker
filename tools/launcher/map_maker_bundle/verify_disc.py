@@ -9,7 +9,7 @@ import unittest
 from verify_package import BundledModules
 
 
-class DiscLibrary(unittest.TestCase):
+class OriginalFiles(unittest.TestCase):
     def test_all_original_workspaces(self):
         from tools.map_editor.vanilla_workspace import VanillaWorkspace, build_catalog, parse_usa_registry
         entries = build_catalog(root).entries
@@ -78,6 +78,8 @@ class DiscLibrary(unittest.TestCase):
                         self.assertIn(warp.target_spawn_id, range(10))
         self.assertEqual(counts, {"direct": 446, "spawn_only": 297, "special_or_scripted": 12})
 
+
+class DiscLibrary(unittest.TestCase):
     def wait_for(self, condition):
         until = time.monotonic() + 150
         while not condition():
@@ -89,8 +91,13 @@ class DiscLibrary(unittest.TestCase):
         self.window = MapMakerWindow(root, home / "projects", noninteractive=True)
         self.window.resize(1000, 740)
         self.window.show()
-        self.addCleanup(self.window.close)
+        self.addCleanup(self.close_window)
         QTest.qWait(100)
+
+    def close_window(self):
+        # A close request may be deferred while a worker finishes its read.
+        self.window.close()
+        self.wait_for(lambda: not self.window.isVisible() and self.window._all_drained())
 
     def open_editor(self, map_id):
         w = self.window
@@ -181,6 +188,101 @@ class DiscLibrary(unittest.TestCase):
         self.assertTrue(fields)
         self.assertTrue(all(widget.isReadOnly() for widget in fields))
         self.assertFalse(page.dirty)
+
+
+class RepeatedSections(unittest.TestCase):
+    def test_repeated_section_bounds(self):
+        import struct
+        from tools.map_editor.qt.vanilla_editor import _index_pair
+
+        def fixtures(*rows):
+            return (b"\x00\x00" + b"".join(struct.pack("<HH", *r) for r in rows)
+                    + b"\xff\xff" + bytes(32))
+
+        data = fixtures((6, 20), (65534, 21), (6, 24))
+        self.assertEqual(_index_pair(data, 6), ([(2, 20), (10, 24)], 65533))
+        for bad in (b"", data[:12], data[:14], fixtures((6, 20)),
+                    fixtures((6, 20), (6, 20)), fixtures((6, 10), (6, 22)),
+                    fixtures((6, 20), (6, 65535)), fixtures((6, 20), (6, 24), (6, 28))):
+            self.assertIsNone(_index_pair(bad, 6))
+
+    def test_repeated_event_entries(self):
+        from shiboken6 import isValid
+        from tools.map_editor.qt.vanilla_editor import EditorSelection, VanillaEditorPage
+        from tools.map_editor.vanilla_workspace import VanillaWorkspace, build_catalog, parse_usa_registry
+
+        catalog = build_catalog(root).entries
+        registry = dict(enumerate(parse_usa_registry((root / "SLUS_010.32").read_bytes())))
+        for number, kind, row, offsets, counts in (
+            (3, "npc", 1, (1182, 1246), (7, 7)),
+            (53, "trigger", 81, (410, 630), (19, 1)),
+            (106, "trigger", 81, (34, 2532), (55, 55)),
+        ):
+            with self.subTest(map_id=number):
+                state = VanillaWorkspace(filesystem_root=root, projects_root=home / "projects",
+                                         map_id=number, catalog_entries=catalog, registry_by_id=registry)
+                source = state.original_script_payloads
+                section = 6 if kind == "npc" else row
+                first = state.original_tile_interaction(section)
+                page = VanillaEditorPage(state)
+                try:
+                    page.resize(1000, 720)
+                    page.show()
+                    QTest.qWait(100)
+                    key = EditorSelection(kind, row)
+                    page.scene_tree.setCurrentItem(page.scene_rows[key])
+                    QTest.qWait(80)
+                    if kind == "npc":
+                        page.open_flow_button.click()
+                        button = page.npc_inspector.advanced
+                        self.assertFalse(page.edit_dialogue.isEnabled())
+                    else:
+                        button = page.tile_flow_button
+                        for event, item in page.scene_rows.items():
+                            if event.kind == "trigger":
+                                self.assertTrue(item.text(0).startswith(f"{event.identity} · "))
+                                self.assertIn(page.tile_events[event.identity][0], item.toolTip(0))
+                    self.assertTrue(button.isVisible())
+                    self.assertEqual(button.text(), "Compare entries…")
+                    button.click()
+                    QTest.qWait(100)
+                    for turn, index in enumerate((0, 1, 0)):
+                        graph = page.graph
+                        picker = graph.section_picker
+                        self.assertTrue(picker.isVisible())
+                        self.assertEqual(picker.currentIndex(), index)
+                        self.assertEqual(picker.currentData(), offsets[index])
+                        self.assertEqual(len(graph.nodes), counts[index])
+                        self.assertTrue(graph.document.read_only)
+                        self.assertFalse(graph.export_action.isEnabled())
+                        self.assertIsNone(graph.on_apply)
+                        self.assertFalse(page.dirty)
+                        left, right = graph.section_views
+                        self.assertEqual(left[1], first)
+                        self.assertEqual(left[1] == right[1], number == 106)
+                        if turn == 2:
+                            break
+                        picker.setFocus()
+                        QTest.keyClick(picker, Qt.Key.Key_Up if index else Qt.Key.Key_Down)
+                        QTest.qWait(150)
+                        self.assertFalse(isValid(graph))
+                    page.return_to_map.click()
+                    QTest.qWait(100)
+                    self.assertEqual(page.selection, key)
+                    self.assertFalse(page.dirty)
+                    self.assertIsNone(state.script_project)
+                    self.assertIs(state.original_script_payloads, source)
+                    self.assertEqual(state.original_tile_interaction(section), first)
+                    self.assertEqual(source, (state.source_maphead_path.read_bytes(),
+                                              state.source_dg_path.read_bytes()))
+                    if kind == "npc":
+                        page.scene_tree.setCurrentItem(page.scene_rows[EditorSelection("npc", 2)])
+                        QTest.qWait(50)
+                        self.assertEqual(button.text(), "Advanced…")
+                finally:
+                    page.close()
+                    page.deleteLater()
+                    QTest.qWait(200)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# Studio R47 preview
+# Studio R50 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -21,7 +21,7 @@ python tools/launcher/map_maker_bundle/verify_navigation.py "../DW1-Island/Map M
 & "../DW1-Island/Map Maker/DW1MapMaker.exe" --interaction-smoke event-fields --report "$PWD/event-fields.json"
 ```
 
-Run `verify_lifetimes.py` with the pinned PySide version. It exercises the Tools menu and the scene and asset trees in the packaged modules. The checks cover triggering actions, removing dynamic separators, refreshing a group and moving a row to a second parent. Each test checks that all 50 temporary objects are released. For a longer test with a private disc library, use the Windows interaction scenario `navigation-stress`. Inspect the samples for retained pages and memory growth separately.
+Run `verify_lifetimes.py` with the pinned PySide version. It exercises the Tools menu and the scene and asset trees in the packaged modules. The checks cover triggering actions, removing dynamic separators, refreshing a group and moving a row to a second parent. Each test checks that all 50 temporary objects are released. For a longer test with a private disc library, use the Windows interaction scenario `navigation-stress`. Inspect the samples for retained pages and memory growth separately. Run the scenario through `verify_interactions.py` for the additional memory check. Across openings 10 through 50, it checks that the range of private bytes stays within 64 MiB. If all private readings are zero, as on some Wine versions, it checks the resident set instead and identifies that measurement. Missing readings and partially unavailable private readings fail the check. This short run cannot establish a full-day memory bound.
 
 The published Test 2 archive omits 555 standard library files listed in its RuntimeKit manifest. The build downloads the [official CPython 3.14.10 Windows x64 embeddable distribution](https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip). To build offline, pass the path to this ZIP as the third argument to upgrade.py. The builder checks the archive SHA-256, each missing file and the complete 6,812-file runtime inventory. The original manifest, Python license and launcher's verification remain intact.
 
@@ -52,6 +52,12 @@ python tools/launcher/map_maker_bundle/verify_encounter_session.py $Log --room 2
 ```
 
 Use `--escape-to 204` for an escape back to map 204, `--defeat` after losing, or `--victory` after winning. For a victory, toggle F3 again before leaving the map to check that only the player and partner remain. The check connects the first battle in the log to the selected model and the observed coordinates. Check reward amounts, dialogue wrapping and the playable destination visually. The log alone cannot verify them.
+
+## Repeated sections in original scripts
+
+On the supported US disc, map 3 has two entries for section 6. Choose NPC 2 under **Scene**, expand **Conversation** and select **Compare entries…**. Maps 53 and 106 each have two entries for section 81. Choose **81 · Interact** under **Tile Events**. The selector shows the step count and its tooltips give the script offsets. On map 106 the two paths lead to the same visible steps. **Return to map** leaves the original selection intact.
+
+The first entry keeps the original lookup. A temporary copy gives the second index record an unused key for inspection only. The reader retains the original target of calls to the shared number. Both graphs are read-only and the editor never publishes the temporary index. If either inspection is incomplete, the normal original view remains available. The comparison makes no claim about which entry the game would execute.
 
 ## Private map and script checks
 
@@ -198,5 +204,7 @@ For an enemy or boss, select starting settings in the inspector first. The infor
 A standalone visual project can be inside an expansion room. If the editor finds unreadable owning metadata, Save As now reports which room needs attention and leaves the draft and existing file alone. The Windows Composer diagnostic opens a saved single-cell grid because the packaged application hides the technical resize controls. It checks placement, export, rereading the background, composite import, undo, redo, reopening and refusal of a stale save. The unfrozen diagnostic still exercises the developer grid controls.
 
 The wizard diagnostic uses a selectable low camera and reads the actual source filename in Review. It checks the source digest, normalized pixels including alpha, saved image digest, full-canvas clearance cells, retained view, camera fit and the compiled spawn and collision data. Use Layers > Artwork to show or hide a map layer. The timed UI checks for the foreground and weather allow extra time on Wine. This does not change application timeouts.
+
+The `vanilla-disc` option compares the original CUE and data track against the complete imported filesystem. It also checks read-only dialogue and the life cycle of an inactive extension. The four raw video files use full 2,352-byte sectors. Other files use Form 1 file data. The report lists the matched file counts and records that no disc export ran. The old diagnostic name implied that the editor produced a disc copy, even though its writer is hidden and inactive. Use **Playable mod for Launcher…** for supported exports. The updated runner rejects the old incomplete disc reports.
 
 The private disc checks compile all 241 originals with no edits and require identical bytes. They check every direct destination against the resolved catalog and inspect the map entry and every actor script in read-only mode. On this US disc, map 3 contains duplicate section 6 and maps 53 and 106 contain duplicate section 81. These point to different offsets. Their original interaction views are available, while their ambiguous dialogue projects remain protected against writes.

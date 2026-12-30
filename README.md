@@ -1,6 +1,6 @@
 # DW1 Launcher & Map Maker
 
-[Studio R47 preview and verification](docs/island/README.md) · [Build from the public Test 2 ZIP](tools/launcher/map_maker_bundle/README.md)
+[Studio R50 preview and verification](docs/island/README.md) · [Build from the public Test 2 ZIP](tools/launcher/map_maker_bundle/README.md)
 
 The download and instructions below describe the published Test 2 release.
 Manage mod profiles and create maps for the US version of Digimon World on Windows 10 or 11 (64-bit). This is an unofficial fan project.

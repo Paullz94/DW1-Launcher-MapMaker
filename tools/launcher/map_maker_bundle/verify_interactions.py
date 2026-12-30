@@ -7,14 +7,108 @@ import subprocess
 import sys
 
 SYNTHETIC = ("events", "event-fields", "graph-performance", "graph-branches")
-SCENARIOS = SYNTHETIC + (
-    "spawn-points", "layout-persistence", "vanilla-map", "expansion-map",
-    "foreground-map", "foreground-wizard", "camera-assets", "depth-assets",
-    "weather-map", "vanilla-scripts", "vanilla-disc", "navigation", "specialists",
-    "application", "navigation-stress", "standalone-visual", "room-scripts",
-    "npc-project", "custom-items", "island", "resources", "objects-profile",
-    "browser-readiness",
-)
+# Minimum evidence from the pinned Test 2 diagnostics. A successful process
+# exit alone does not establish that the selected scenario ran to completion.
+SCENARIOS = {
+    "events": ("synthetic_event_ui_interactions", 11),
+    "event-fields": ("synthetic_event_field_ui", 7),
+    "graph-performance": ("synthetic_graph_performance_ui", 8),
+    "graph-branches": ("synthetic_branched_graph_performance_ui", 10),
+    "spawn-points": ("npc_spawn_point_authoring", 6),
+    "layout-persistence": ("private_layout_persistence_ui", 8),
+    "vanilla-map": ("private_vanilla_map_ui_interactions", 14),
+    "expansion-map": ("private_expansion_map_ui_interactions", 14),
+    "foreground-map": ("private_owned_foreground_map_ui_interactions", 31),
+    "foreground-wizard": ("private_foreground_wizard_creation", 12),
+    "camera-assets": ("private_camera_asset_editor_workflow", 11),
+    "depth-assets": ("private_packaged_depth_asset_editor", 9),
+    "weather-map": ("private_weather_authoring_preview_only", 6),
+    "vanilla-scripts": ("private_vanilla_script_ui_interactions", 4),
+    "vanilla-disc": ("private_qt_original_disc_consistency", 5),
+    "navigation": ("private_map_navigation_ui_interactions", 17),
+    "specialists": ("private_room_specialist_ui_interactions", 16),
+    "application": ("private_application_ui_interactions", 10),
+    "navigation-stress": ("private_navigation_stress", 7),
+    "standalone-visual": ("private_standalone_visual_ui", 14),
+    "room-scripts": ("private_room_script_ui", 11),
+    "npc-project": ("private_npc_project_ui", 10),
+    "custom-items": ("private_custom_item_ui", 10),
+    "island": ("private_island_ui", 11),
+    "resources": ("private_resource_ui", 12),
+    "objects-profile": ("private_object_profile_ui", 13),
+    "browser-readiness": ("private_browser_readiness_ui", 8),
+}
+MIB = 1024 * 1024
+
+
+def navigation_memory(report):
+    """Use one comparable memory counter throughout the warmed interval."""
+    samples = report.get("samples")
+    if (report.get("editor_opens") != 50 or report.get("gallery_selections") != 100
+            or report.get("roundtrips") != {"vanilla": 25, "expansion": 25}
+            or not isinstance(samples, list) or len(samples) != 50):
+        raise ValueError("Incomplete navigation run")
+    for number, row in enumerate(samples, 1):
+        if not isinstance(row, dict) or row.get("open") != number:
+            raise ValueError("Missing or out-of-order navigation sample")
+        if row.get("surviving_pages") != 0:
+            raise ValueError(f"Retired editor still present or unmeasured at opening {number}")
+
+    # The pinned diagnostic starts comparing memory at the tenth opening.
+    warmed = samples[9:]
+    private = [row.get("private_bytes") for row in warmed]
+    if any(type(n) is not int or n < 0 for n in private):
+        raise ValueError("Invalid private memory measurement")
+    if all(private):
+        source, values = "private", private
+    elif any(private):
+        raise ValueError("Incomplete private memory series")
+    else:
+        # Some Wine versions return success but always report PrivateUsage=0.
+        source = "resident (RSS)"
+        values = [row.get("rss_bytes") for row in warmed]
+        if any(type(n) is not int or n <= 0 for n in values):
+            raise ValueError("No consistent memory measurement")
+    span = max(values) - min(values)
+    summary = f"{source} range {span / MIB:.2f} MiB across openings 10 to 50"
+    if span > 64 * MIB:
+        raise ValueError(f"Memory limit of 64 MiB exceeded, {summary}")
+    return summary
+
+
+def verify_report(scenario, result):
+    scope, minimum = SCENARIOS[scenario]
+    if not isinstance(result, dict) or result.get("scope") != scope:
+        raise ValueError("Report belongs to a different scenario or has no scope")
+    if result.get("status") != "passed":
+        raise ValueError(result.get("reason") or "Scenario did not pass")
+    if result.get("frozen") is not True or result.get("closed_after_task_drain") is not True:
+        raise ValueError("Missing packaged editor or safe shutdown evidence")
+    checks = result.get("checks")
+    if (not isinstance(checks, list) or len(checks) < minimum
+            or not all(isinstance(item, str) and item.strip() for item in checks)
+            or len(set(checks)) != len(checks)):
+        raise ValueError(f"Expected at least {minimum} distinct checks without duplicates")
+    if scenario not in SYNTHETIC:
+        count = result.get("game_source_files_checked")
+        if (result.get("private_game_inputs_used") is not True
+                or result.get("temporary_authoring_only") is not True
+                or type(count) is not int or count < 1
+                or result.get("game_source_inputs_unchanged") is not True):
+            raise ValueError("Missing evidence of temporary edits and unchanged game files")
+    if scenario == "vanilla-disc":
+        raw = result.get("raw_files_matched")
+        if (result.get("disc_files_matched") != result["game_source_files_checked"]
+                or type(raw) is not int or not 0 <= raw <= result["disc_files_matched"]
+                or result.get("disc_export_performed") is not False
+                or result.get("original_cue_bin_unchanged") is not True
+                or not {"import_matches_all_disc_extents", "original_cue_bin_hashes_unchanged",
+                        "legacy_disc_writer_hidden"}.issubset(checks)):
+            raise ValueError("Missing or inconsistent read-only disc comparison evidence")
+        return f'{result["disc_files_matched"]} files matched, including {raw} raw files'
+    if scenario == "navigation-stress":
+        return navigation_memory(result)
+    return ""
 
 
 def sha(path):
@@ -53,10 +147,15 @@ def run(args, scenario):
     except (UnicodeError, ValueError):
         print(f"FAILED {scenario} (unreadable report)", flush=True)
         return False
-    passed = (process.returncode == 0 and result.get("status") == "passed"
-              and result.get("game_source_inputs_unchanged", True) is True)
-    print("PASS" if passed else "FAILED", scenario, len(result.get("checks", [])), flush=True)
-    return passed
+    try:
+        detail = verify_report(scenario, result)
+        if process.returncode:
+            raise ValueError(f"Process exited with code {process.returncode}")
+    except ValueError as error:
+        print("FAILED", scenario, str(error), flush=True)
+        return False
+    print("PASS", scenario, len(result["checks"]), detail, flush=True)
+    return True
 
 
 def main():
@@ -77,7 +176,7 @@ def main():
     if any(case not in SYNTHETIC for case in cases) and not args.root:
         parser.error("The selected scenarios need --root.")
     if "vanilla-disc" in cases and not args.cue:
-        parser.error("The copied-disc scenario needs --cue.")
+        parser.error("The read-only disc comparison needs --cue.")
     if args.output.is_relative_to(args.editor.parents[1]):
         parser.error("Keep the report folder outside the application.")
     source = None

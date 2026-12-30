@@ -1,3 +1,11 @@
+# Studio R50
+
+The [Dutch test report](R50-Testverslag.md) covers comparing repeated original script entries, the private disc check and long editing sessions. To inspect a repeated script, select the second NPC in Native Forest · Upper path (map 3), expand **Conversation** and choose **Compare entries…**. In Grey Lord’s Mansion (53) and Beetle Land (106), choose **81 · Interact** under **Tile Events**. Switching entries changes only the read-only view.
+
+The private R50 Windows ZIP SHA-256 is `19deb5f70d9ae44d7bb7848b91732eb3b39819a32120e309fab41c5a90f18c29`.
+
+---
+
 # Studio R47
 
 The [Dutch test report](R47-Testverslag.md) covers linking and unlinking a custom map from an original map, switching between maps and running Play. To connect two free warps, save both maps in the same project, choose the destination and its free warp, then click **Link**. **Show on map** focuses the selected warp. The editor releases temporary Tools menu entries and discarded scene rows when you change maps. See the [build and test instructions](../../tools/launcher/map_maker_bundle/README.md).
