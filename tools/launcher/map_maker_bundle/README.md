@@ -1,4 +1,4 @@
-# Studio R33 preview
+# Studio R34 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -27,7 +27,7 @@ The launcher test needs Tk and a desktop. It runs with a temporary user folder. 
 
 The older build.py path requires the private December 15 archive. Use upgrade.py for the public distribution. Output ZIP timestamps may vary.
 
-## R30 private checks
+## Private map and script checks
 
 The Test 2 installer references in the included guides have been updated for this portable build. Open **DW1 Launcher.exe** in the extracted folder. For launcher export, start with Exterior, M (640 × 512), Plain with its default colour and Amida Forest · Angled view. Forest remains available for supported editor tests. A playable pack must pass the normal export checks.
 
@@ -42,9 +42,16 @@ $PlainMap = "<your own plain .dw1map>"
 python tools/launcher/map_maker_bundle/verify_exchange.py $Editor $Filesystem --all --plain-map $PlainMap -v
 python tools/launcher/map_maker_bundle/verify_dialogue.py $Editor $Filesystem --all -v
 python tools/launcher/map_maker_bundle/verify_titles.py $Editor $Filesystem -v
+python tools/launcher/map_maker_bundle/verify_conversation.py $Editor --root $Filesystem --map $PlainMap -v
 ```
 
 Without `--all`, the first suite edits a sample of five original maps and the second checks one bounded text box on each applicable map. The full suites compare all 241 original maps after editing and reimport, and check 4,227 map-specific dialogue references covering 2,490 distinct byte ranges. The script tests exercise the underlying reader and writer on isolated copies. They do not enable new editing commands or change the game's data.
+
+## NPC dialogue
+
+Select a friendly NPC with a simple conversation. The Conversation panel shows how many pages the game will use. Hover over the count to see the first three pages. Check warnings about blank pages and wide lines in Play. If a character cannot be encoded, the editor underlines it and gives its line and column. Replace it yourself or press Escape to discard the draft. The 2,000-character limit still applies. Use Blueprint for branching dialogue. Battle interactions have separate controls.
+
+For the private conversation test use an empty Plain map with room for a friendly NPC near Player Spawn. The test saves a two-branch conversation and imports it twice as a single map. It checks that each copy reads and writes its own progress flag. The editable project import must preserve the complete event. To check the runtime separately, speak to the NPC twice and again after leaving and returning to the map.
 
 ## Item schedules and Play storage
 

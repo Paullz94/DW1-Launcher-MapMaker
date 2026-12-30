@@ -53,7 +53,7 @@ def rebuild(exe, *, test2=False):
                         "npc_spawn_interaction_proof", "standalone_visual_proof",
                         "foreground_wizard_interaction_proof", "interaction_proof_support",
                         "visual_composer_session", "single_map_exchange", "single_map_dialog", "editor_test_content_build",
-                        "item_spawn_tool", "play_feedback"))
+                        "item_spawn_tool", "play_feedback", "npc_conversation"))
     else:
         modules.append("event_field_interaction_proof")
     aliases = {"single_map_dialog": "single_map_exchange", "play_feedback": "test_start_feedback"}

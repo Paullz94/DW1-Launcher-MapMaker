@@ -1,3 +1,13 @@
+# Studio R34
+
+The [Dutch test report](R34-Testverslag.md) covers NPC conversations, progress flags and private checks. See the [build instructions](../../tools/launcher/map_maker_bundle/README.md) to reproduce them.
+
+The Conversation panel now identifies the first character the game cannot display and suggests a replacement when possible. It keeps the original text and cursor position. The page count, preview and warnings use the existing game text layout. Blueprint events keep their original editing workflow.
+
+The private R34 Windows ZIP SHA-256 is `cdc921c2a840ff101fa46ab691df27b45b8f924873e563fbbb57ef4c541b38b4`.
+
+---
+
 # Studio R33
 
 The [Dutch test report](R33-Testverslag.md) covers item schedules at five in-game times and recovery after a disk space failure. The [build instructions](../../tools/launcher/map_maker_bundle/README.md) include the additional script and inspector tests.

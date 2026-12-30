@@ -1,0 +1,199 @@
+"""Private checks for the inline NPC inspector and saved conversation branches."""
+import argparse
+from copy import deepcopy
+import os
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from verify_package import BundledModules
+
+
+class ConversationEditor(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        from PySide6.QtCore import Signal
+        from PySide6.QtWidgets import QWidget
+        from tools.map_editor.qt.npc_conversation import NpcConversationPanel
+        from tools.map_editor.simple_npc_dialogue import with_simple_conversation
+
+        class Page(QWidget):
+            changed = Signal()
+
+        page = Page()
+        self.addCleanup(page.deleteLater)
+        self.page = page
+        self.npc = {"display_name": "Guide", "role": "ambient"}
+        self.event = with_simple_conversation(None, speaker="guide", name="Meeting", text="Hello")
+        page.document = SimpleNamespace(events={"guide": deepcopy(self.event)}, npc=lambda identity: self.npc)
+        page.tasks = SimpleNamespace(closed=False)
+        page.builds = SimpleNamespace(busy=False)
+        page.selection = SimpleNamespace(identity="guide", kind="npc")
+        page.editing_locked = False
+        self.panel = NpcConversationPanel(page)
+        self.panel.inspect("guide")
+
+    def test_bad_character_preserves_source_and_cursor(self):
+        p = self.panel
+        for char, suggestion in (("é", "“e”"), ("’", "“'”"), ("\t", "space"), ("😃", "remove")):
+            with self.subTest(char=char):
+                text = "North\nGate " + char + " end"
+                p.text.setPlainText("North\nGate  end")
+                cursor = p.text.textCursor()
+                cursor.setPosition(len("North\nGate "))
+                p.text.setTextCursor(cursor)
+                p.text.insertPlainText(char)
+                expected = len(("North\nGate " + char).encode("utf-16-le")) // 2
+                self.assertEqual(p.text.textCursor().position(), expected)
+                self.assertEqual(p.text.toPlainText(), text)
+                self.assertIn("line 2, column 6", p.error.text())
+                self.assertIn(suggestion, p.error.text())
+                self.assertEqual([s.cursor.selectedText() for s in p.text.extraSelections()], [char])
+                self.assertFalse(p.text.textCursor().hasSelection())
+                self.assertFalse(p.finish())
+                self.assertIn("Escape", p.error.text())
+                self.assertEqual(self.page.document.events["guide"], self.event)
+                p.discard()
+                self.assertEqual(p.text.toPlainText(), "Hello")
+                self.assertFalse(p.pending)
+                self.assertTrue(p.error.isHidden())
+                self.assertFalse(p.text.extraSelections())
+
+    def test_fixing_one_glyph_moves_the_mark(self):
+        p = self.panel
+        for text, expected in (("Hé isn’t", "é"), ("He isn’t", "’"), ("He isn't", "")):
+            p.text.setPlainText(text)
+            self.assertEqual("".join(s.cursor.selectedText() for s in p.text.extraSelections()), expected)
+        self.assertTrue(p.error.isHidden())
+        self.assertEqual(p.hint.text(), "1 dialogue page")
+
+    def test_layout_and_length(self):
+        p = self.panel
+        p.text.setPlainText("I walked along the hill. " * 4)
+        self.assertEqual(p.hint.text(), "2 dialogue pages")
+        self.assertIn(p.pages[1], p.hint.toolTip())
+        p.text.setPlainText("W" * 21)
+        self.assertIn("too wide", p.hint.text())
+        p.text.setPlainText("A" + "\n" * 6 + "B")
+        self.assertIn("Page 2 is blank", p.hint.text())
+        p.text.setPlainText("x" * 2001)
+        self.assertIn("2,000", p.error.text())
+        self.assertFalse(p.text.extraSelections())
+        p.text.clear()
+        self.assertTrue(p.hint.isHidden())
+        self.assertTrue(p.error.isHidden())
+
+    def test_graph_and_combat_hints(self):
+        from tools.map_editor.simple_npc_dialogue import blueprint_conversation
+        p = self.panel
+        self.page.document.events["guide"] = blueprint_conversation(self.event)
+        p.inspect("guide")
+        self.assertTrue(p.text.isHidden())
+        self.assertIn("Blueprint", p.hint.text())
+        self.assertFalse(p.hint.isHidden())
+        self.npc["role"] = "boss"
+        p.inspect("guide")
+        self.assertIn("battle", p.hint.text())
+
+    def test_stale_draft_is_rejected(self):
+        p = self.panel
+        p.text.setPlainText("My draft")
+        self.page.document.events["guide"]["nodes"][0]["text"] = "Other version"
+        self.assertFalse(p.finish())
+        self.assertIn("changed", p.error.text())
+        p.discard()
+        self.assertEqual(p.text.toPlainText(), "Other version")
+
+
+class SavedBranches(unittest.TestCase):
+    def test_map_and_project_import(self):
+        if not fixture:
+            self.skipTest("Pass --map and --root to check private map imports.")
+        from tools.map_editor import simple_npc_dialogue as dialogue
+        from tools.map_editor import single_map_exchange as exchange, single_map_expansion as expansion
+        from tools.map_editor import community_project_package as packages
+        from tools.map_editor.visual_room_editor_model import VisualRoomDocument
+        from tools.map_editor.event_extension_nodes import room_progress_namespace
+
+        home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.enterContext(patch.dict(os.environ, {"DW1EXT_MAP_MAKER_HOME": str(home)}))
+        library = home / "library"
+        library.mkdir()
+
+        def opened(path):
+            return VisualRoomDocument.open(path, root)
+
+        def namespace(doc):
+            return room_progress_namespace(doc.room.logical_map_id, doc.room.script_key)
+
+        def check(doc):
+            self.assertEqual(doc.script_binding_state, "ready")
+            event = doc.events[key]
+            self.assertEqual(event["entry_node_id"], "check")
+            self.assertEqual([n["flag_key"] for n in event["nodes"] if "flag_key" in n],
+                             [namespace(doc) + ":met_guide"] * 2)
+            self.assertEqual([n["speaker"] for n in event["nodes"] if "speaker" in n], [key, key])
+            self.assertIsNone(dialogue.simple_conversation_text(event, key))
+            with self.assertRaises(ValueError):
+                dialogue.with_simple_conversation(event, speaker=key, name="Meeting", text="Replacement")
+
+        room = opened(exchange.import_single_map(fixture, library, root, name="Guide test").path)
+        key = room.add_npc(31, world_position=(-550, 0, -50))
+        room.update_npc(key, display_name="River Guide", rotation_y=1024)
+        flag = namespace(room) + ":met_guide"
+        event = dialogue.with_simple_conversation(None, speaker=key, name="Meeting", text="First visit.")
+        event.update(schema_version=2, entry_node_id="check")
+        event["nodes"][0]["next"] = "remember"
+        event["nodes"].extend([
+            dict(id="check", kind="branch_expansion_flag", flag_key=flag, equals=1,
+                 true_next="again", false_next="talk"),
+            dict(id="remember", kind="set_expansion_flag", flag_key=flag, value=1, next="end"),
+            dict(id="again", kind="dialogue", speaker=key, text="Welcome back.", next="end"),
+        ])
+        room.update_event_flow(key, dialogue.blueprint_conversation(event))
+        room.save()
+        room = opened(room.room_project_path)
+        check(room)
+        art = expansion.export_expansion_map(room.room_project_path, home / "guide.dw1map", root)
+        namespaces = {namespace(room)}
+        for name in ("East", "West"):
+            result = exchange.import_single_map(art.source_path, library, root, name=name,
+                                                expected_package_sha256=art.package_sha256)
+            copy = opened(result.path)
+            check(copy)
+            self.assertNotIn(namespace(copy), namespaces)
+            namespaces.add(namespace(copy))
+
+        archive = home / "guide.dw1mod"
+        package = packages.export_project_package(room.room_project_path, archive, filesystem_root=root,
+                                                  author="Local QA", version="1.0.0",
+                                                  artwork_rights_confirmed=True)
+        other = home / "other"
+        other.mkdir()
+        imported = packages.import_project_package(archive, other, filesystem_root=root,
+                                                    expected_package_sha256=package.package.package_sha256)
+        reopened = opened(next(imported.workspace.rglob("room.json")))
+        self.assertEqual(reopened.events, room.events)
+        check(reopened)
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("editor", type=Path)
+    parser.add_argument("--root", type=Path)
+    parser.add_argument("--map", type=Path)
+    args, extra = parser.parse_known_args()
+    if bool(args.root) != bool(args.map):
+        parser.error("Provide both the imported filesystem and your own plain map.")
+    root = args.root.resolve() if args.root else None
+    fixture = args.map.resolve() if args.map else None
+    sys.meta_path.insert(0, BundledModules(args.editor.resolve()))
+    unittest.main(argv=[sys.argv[0], *extra])
