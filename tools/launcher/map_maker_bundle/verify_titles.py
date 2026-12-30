@@ -27,7 +27,7 @@ class PlayTitle(unittest.TestCase):
 
     def test_expansion(self):
         selected = self.selected(self.plan)
-        self.assertEqual(dict(selected.configuration), dict(self.plan.configuration, editor_expansion_titles=True, editor_event_titles=1))
+        self.assertEqual(dict(selected.configuration), dict(self.plan.configuration, editor_expansion_titles=True, editor_event_titles=1, editor_npc_variants=1))
         self.assertNotIn("editor_expansion_titles", self.plan.configuration)
         self.assertIs(self.content.editor_content_build_plan.__globals__["_editor_content_plan"],
                       self.content._editor_content_plan)

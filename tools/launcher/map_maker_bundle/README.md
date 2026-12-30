@@ -1,4 +1,4 @@
-# Studio R35 preview
+# Studio R36 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -52,6 +52,10 @@ Without `--all`, the first suite edits a sample of five original maps and the se
 Select a friendly NPC with a simple conversation. The Conversation panel shows how many pages the game will use. Hover over the count to see the first three pages. Check warnings about blank pages and wide lines in Play. If a character cannot be encoded, the editor underlines it and gives its line and column. Replace it yourself or press Escape to discard the draft. The 2,000-character limit still applies. Use Blueprint for branching dialogue. Battle interactions have separate controls.
 
 For the private conversation test use an empty Plain map with room for a friendly NPC near Player Spawn. The test saves a two-branch conversation and imports it twice as a single map. It checks that each copy reads and writes its own progress flag. The editable project import must preserve the complete event. To check the runtime separately, speak to the NPC twice and again after leaving and returning to the map.
+
+### Model variants in Play
+
+For the isolated expansion test, the room entry script uses the disc's existing model mapping for friendly NPCs. Some model names occur twice on the disc. Older or imported maps can refer to a different variant from the one selected by the map writer. R36 resolves the model during the test build and keeps the project as authored. This change is scoped to Play. The regression test compares the model loading and placement instructions for all 180 IDs in the supported US input. It also checks that leaving the compiler restores the previous context after an exception.
 
 ## Item schedules and Play storage
 

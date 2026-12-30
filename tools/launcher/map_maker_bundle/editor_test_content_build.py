@@ -12,7 +12,7 @@ def _editor_content_plan(controller, snapshot, room_package, filesystem_root, im
     plan, music = _make_plan(controller, snapshot, room_package, filesystem_root, implementation)
     if room_package.package.manifest.expansion_rooms and "editor_expansion_titles" not in plan.configuration:
         candidate = replace(plan, configuration={**plan.configuration, "editor_expansion_titles": True,
-                                                  "editor_event_titles": 1})
+                                                  "editor_event_titles": 1, "editor_npc_variants": 1})
         if editor_title_plan(candidate):
             plan = candidate
     return plan, music
@@ -92,3 +92,44 @@ for _method, _index in (("materialize_staged_owned_npc_native_inputs", 1),
                         ("_materialize_staged_enemy_room_inputs", 0)):
     _class = original.DW1ModContentCompiler
     setattr(_class, _method, _with_event_font(getattr(_class, _method), _index))
+
+
+# Older projects can store a partner ID for species with a separate NPC
+# model. Play must ask for the same model the room writer put in its MAP.
+from . import room_script_compiler as _scripts, owned_npc_script_source as _owned
+from .room_species_variants import build_vanilla_room_species_aliases
+
+_room_aliases = ContextVar("editor_room_aliases", default=None)
+_entry = _scripts._room_entry_instructions
+_build = original._build_editor_content
+
+
+@wraps(_entry)
+def _entry_models(*, npcs_by_id, **kwargs):
+    aliases = _room_aliases.get()
+    if aliases:
+        npcs_by_id = dict(npcs_by_id)
+        for key, npc in npcs_by_id.items():
+            if npc.get("role") != "ambient" or npc.get("joins_battle"):
+                continue
+            species = npc["species_id"]
+            chosen = aliases.get(species, species)
+            if chosen != species:
+                npcs_by_id[key] = dict(npc, species_id=chosen)
+    return _entry(npcs_by_id=npcs_by_id, **kwargs)
+
+
+@wraps(_build)
+def _build_editor_content(controller, snapshot, runtime, room_package, filesystem_root, **kwargs):
+    aliases = None
+    if room_package.package.manifest.expansion_rooms:
+        aliases = build_vanilla_room_species_aliases(filesystem_root)
+    token = _room_aliases.set(aliases)
+    try:
+        return _build(controller, snapshot, runtime, room_package, filesystem_root, **kwargs)
+    finally:
+        _room_aliases.reset(token)
+
+
+_scripts._room_entry_instructions = _owned._room_entry_instructions = _entry_models
+original._build_editor_content = _build_editor_content

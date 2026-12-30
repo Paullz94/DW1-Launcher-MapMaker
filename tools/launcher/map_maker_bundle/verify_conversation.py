@@ -113,6 +113,39 @@ class ConversationEditor(unittest.TestCase):
 
 
 class SavedBranches(unittest.TestCase):
+    def test_entry_models(self):
+        if not root:
+            self.skipTest("Pass --map and --root to check private room models.")
+        from tools.map_editor import editor_test_content_build as play
+        from tools.map_editor.vanilla_script_assembler import assemble
+        from tools.map_editor.vanilla_script_section_decoder import decode_known_script_section
+
+        home = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(patch.dict(os.environ, {"DW1EXT_MAP_MAKER_HOME": home}))
+        aliases = play.build_vanilla_room_species_aliases(root)
+        self.assertEqual(len(aliases), 180)
+        self.assertEqual(sum(a != b for a, b in aliases.items()), 53)
+        token = play._room_aliases.set(aliases)
+        self.addCleanup(play._room_aliases.reset, token)
+        for model, chosen in aliases.items():
+            with self.subTest(model=model):
+                actor = dict(id="guide", display_name="Guide", species_id=model, role="ambient",
+                             position=[0, 0, 0], rotation_y=0, movement=dict(kind="stationary"),
+                             visibility=dict(kind="always", preset="always"), joins_battle=False,
+                             dialogue_event_id="guide")
+                inputs = dict(npcs_by_id={"guide": actor}, ordered_npc_ids=("guide",),
+                              map_slots_by_npc_id={"guide": 0}, scratch_pstat_base=240,
+                              autotalk_by_npc_id={"guide": 0})
+                code = assemble(play._entry_models(**inputs), base_offset=301)
+                ops = [(op.kind, op.args) for op in decode_known_script_section(code, base_offset=301)]
+                self.assertEqual(ops[1:3], [("load_digimon_model", (chosen,)), ("set_digimon", (chosen, 0, 0))])
+                self.assertEqual(actor["species_id"], model)
+                for role in ("enemy", "boss"):
+                    actor["role"] = role
+                    with patch.object(play, "_entry") as entry:
+                        play._entry_models(**inputs)
+                        self.assertEqual(entry.call_args.kwargs["npcs_by_id"]["guide"]["species_id"], model)
+
     def test_map_and_project_import(self):
         if not fixture:
             self.skipTest("Pass --map and --root to check private map imports.")
@@ -209,7 +242,27 @@ class SavedBranches(unittest.TestCase):
         greeting = dialogue.with_simple_conversation(None, speaker=other_key, name="East", text="East gate.")
         reopened.update_event_flow(other_key, greeting)
         reopened.save()
-        check_entry(opened(reopened.room_project_path), [31, 30])
+        reopened = opened(reopened.room_project_path)
+        check_entry(reopened, [31, 30])
+
+        # Run the same imports through Play's alias scope and compare to
+        # the ordinary compiler after the context exits, including on errors.
+        from tools.map_editor import editor_test_content_build as play
+        package = SimpleNamespace(package=SimpleNamespace(
+            manifest=SimpleNamespace(expansion_rooms=[reopened.room.logical_map_id])))
+        before = {p: p.read_bytes() for p in reopened.room_project_path.parent.rglob("*.json")}
+
+        def emit(*args, **kwargs):
+            check_entry(reopened, [151, 30])
+            raise RuntimeError("cancel test build")
+
+        with patch.object(play, "_build", side_effect=emit):
+            with self.assertRaisesRegex(RuntimeError, "cancel test build"):
+                play._build_editor_content(None, None, None, package, root)
+        self.assertIsNone(play._room_aliases.get())
+        self.assertEqual(before, {p: p.read_bytes() for p in reopened.room_project_path.parent.rglob("*.json")})
+        check_entry(reopened, [31, 30])
+
 
 
 if __name__ == "__main__":

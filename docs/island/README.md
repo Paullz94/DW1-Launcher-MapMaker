@@ -1,3 +1,11 @@
+# Studio R36
+
+The [Dutch test report](R36-Testverslag.md) covers the restored friendly NPC, a repeat conversation across a return trip and the checks for all 180 model IDs. The [build instructions](../../tools/launcher/map_maker_bundle/README.md) include a private Play log check. The model adjustment applies to isolated editor tests. Launcher exports are unchanged.
+
+The private R36 Windows ZIP SHA-256 is `5ac8b79a9f928f5ceebb16c30153c3eb08b87eab911580de32d3c93d41e0269a`.
+
+---
+
 # Studio R35
 
 The [Dutch test report](R35-Testverslag.md) covers the restored loading title for an event map and a discrepancy between the NPC variant in the map and its entry script. See the [build instructions](../../tools/launcher/map_maker_bundle/README.md) for private session checks.
