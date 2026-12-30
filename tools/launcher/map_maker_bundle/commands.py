@@ -24,6 +24,10 @@ ALIASES = {
     "map connections": "link exits warps travel entrance",
     "characters and events": "npcs dialogue scripts interaction flows",
     "map behaviour and audio": "room behavior music sound",
+    "scene and assets": "panel sidebar tree objects",
+    "inspector": "panel sidebar properties",
+    "keep inspector open": "pin panel properties",
+    "reset layout": "restore panels default workspace",
     "autosave": "backup automatic save",
 }
 
@@ -51,6 +55,12 @@ def available(window):
             yield from walk(menu, [name(menu.title())])
 
     page = window.stack.currentWidget()
+    workspace = getattr(page, "map_workspace", None)
+    panels = getattr(getattr(page, "presentation", None), "panel_menu", None)
+    if (workspace is not None and workspace.isVisible() and workspace.isEnabled()
+            and panels is not None and panels.isEnabled() and panels.menuAction().isVisible()
+            and panels.menuAction().isEnabled()):
+        yield from walk(panels, [name(panels.title())])
     button = getattr(page, "project_actions_button", None)
     if button is not None and button.isVisible() and button.isEnabled():
         heading = getattr(page, "island_heading", None)

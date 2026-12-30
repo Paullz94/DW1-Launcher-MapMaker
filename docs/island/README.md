@@ -1,3 +1,11 @@
+# Studio R39
+
+The [Dutch test report](R39-Testverslag.md) covers the compact editor, panel shortcuts and layout restoration on original and custom maps. See the [build and test instructions](../../tools/launcher/map_maker_bundle/README.md) for the private keyboard check.
+
+The private R39 Windows ZIP SHA-256 is `82dd607576b9d0f5b71346e100f4013ab8554ca4b3ee0affe439da61d53e63a2`.
+
+---
+
 # Studio R38
 
 The [Dutch test report](R38-Testverslag.md) covers the R37 launcher export fix for friendly NPCs and the R38 check for deferred shutdown after layout restoration. For existing installed maps, export and install a new revision and check which revision is active in your profile. See the [build and test instructions](../../tools/launcher/map_maker_bundle/README.md).

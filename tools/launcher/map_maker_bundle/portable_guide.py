@@ -31,6 +31,10 @@ open an editable .dw1mod in Map Maker. For a playable package, use the
 [launcher export steps](SAVING_AND_SHARING.md).""")
     edit("QUICK_START", "1. Run Setup", "The managed", PORTABLE + """
 
+In a narrow window, **Scene and assets** sits above **Inspector**.
+Use **Ctrl+1** and **Ctrl+2** to toggle them. To restore the layout, choose
+**Panels → Reset layout** or press **Ctrl+K** and search for “reset layout”.
+
 Press **Ctrl+N** to create a map. Pick a project folder and a map name.
 """ + CONFIGURATION + """
 Finish the wizard and save with **Ctrl+S**. To try other designs, check

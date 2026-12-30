@@ -1,4 +1,4 @@
-# Studio R38 preview
+# Studio R39 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -42,8 +42,14 @@ $PlainMap = "<your own plain .dw1map>"
 python tools/launcher/map_maker_bundle/verify_exchange.py $Editor $Filesystem --all --plain-map $PlainMap -v
 python tools/launcher/map_maker_bundle/verify_dialogue.py $Editor $Filesystem --all -v
 python tools/launcher/map_maker_bundle/verify_titles.py $Editor $Filesystem -v
+python tools/launcher/map_maker_bundle/verify_panels.py $Editor $Filesystem
+python tools/launcher/map_maker_bundle/verify_encounters.py $Editor $Filesystem $PlainMap --all -v
 python tools/launcher/map_maker_bundle/verify_conversation.py $Editor --root $Filesystem --map $PlainMap -v
 ```
+
+For the encounter test, use an empty Plain map with room near Player Spawn. The test imports two working copies. For each of Enemy and Boss it checks one profile per original combat model by default. With `--all` it saves and reopens all 370 starting profiles in each role individually. This checks editing and persistence. Play has additional encounter limits.
+
+The panel check opens an editor window on original map 0. Leave the test window active while it exercises the actual shortcuts, search dialog and second-window restore. Run it on a narrow display and again on a wide one.
 
 Without `--all`, the first suite edits a sample of five original maps and the second checks one bounded text box on each applicable map. The full suites compare all 241 original maps after editing and reimport, and check 4,227 map-specific dialogue references covering 2,490 distinct byte ranges. The script tests exercise the underlying reader and writer on isolated copies. They do not enable new editing commands or change the game's data.
 
@@ -116,6 +122,7 @@ Existing backups are never overwritten. If a folder for the same fingerprint alr
 The button surfaces come from [Forest dark by rdbende](https://github.com/rdbende/Forest-ttk-theme/tree/4fdde9530267ffd42443622ce55c5aea2d8c8188/forest-dark), distributed under the [MIT license](island/Forest-LICENSE.txt). Each application includes a copy of the license. The launcher retains the original Test 2 banner. The editor's existing preview loader reads the user's own map data and project files when available. No generated illustrations or new game artwork are bundled.
 
 * In the launcher, Ctrl+M opens Map Maker. You can also tab to Map Maker and press Enter. Ctrl+I installs a mod. Ctrl+P focuses the profile selector, then Down opens the list. Ctrl+N creates a profile. F5 refreshes the library. Ctrl+F searches installed mods. Enter or Down selects a result. Escape clears a search from the search field or the list. Space toggles a selected mod in a custom profile.
+* With a map open, use Ctrl+1 for Scene and assets and Ctrl+2 for Inspector. Close both to expand the canvas. Below 910 logical pixels of editor width, the two panels share a vertical column on the right. Drag the divider to adjust their heights. The editor keeps the separate widths for wide windows. Choose Panels → Reset layout to restore the default arrangement, or find “reset layout” with Ctrl+K.
 * In Map Maker, click Find on the toolbar or press Ctrl+K. Search for a task or an older tool name such as NPC, exit, Warps, TIM Browser or Room Readiness. In an item or character project, search for “save as” or “open project” to use the current project menu. Use Up and Down to select a result, Enter to run it and Escape to close the search.
 * Choose Create custom items in the initial Game files window or on the home screen to try the editor without game files. Select New item and type the name. Ctrl+Enter or Apply Item updates the project in memory. Ctrl+S saves the JSON file. Use Ctrl+F to find an item.
 * After the launcher validates a disc, Ctrl+M offers that disc to the editor on first use. A previous disc selection, an existing folder preference or a custom editor home takes priority. The editor runs its normal source validation and stores its own local copy.
