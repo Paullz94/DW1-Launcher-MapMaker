@@ -1,4 +1,4 @@
-# Studio R42 preview
+# Studio R47 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -13,6 +13,7 @@ python tools/launcher/map_maker_bundle/upgrade.py DW1-Paired-Test-2.zip ../DW1-I
 python -I tools/launcher/map_maker_bundle/verify_package.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python tools/launcher/map_maker_bundle/verify_recovery.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python tools/launcher/map_maker_bundle/verify_preparation.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
+python tools/launcher/map_maker_bundle/verify_lifetimes.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python tools/launcher/map_maker_bundle/verify_items.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python -I -B tools/launcher/map_maker_bundle/verify_launcher.py ../DW1-Island -v
 python tools/launcher/map_maker_bundle/verify_ui.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
@@ -20,9 +21,13 @@ python tools/launcher/map_maker_bundle/verify_navigation.py "../DW1-Island/Map M
 & "../DW1-Island/Map Maker/DW1MapMaker.exe" --interaction-smoke event-fields --report "$PWD/event-fields.json"
 ```
 
+Run `verify_lifetimes.py` with the pinned PySide version. It exercises the Tools menu and the scene and asset trees in the packaged modules. The checks cover triggering actions, removing dynamic separators, refreshing a group and moving a row to a second parent. Each test checks that all 50 temporary objects are released. For a longer test with a private disc library, use the Windows interaction scenario `navigation-stress`. Inspect the samples for retained pages and memory growth separately.
+
 The published Test 2 archive omits 555 standard library files listed in its RuntimeKit manifest. The build downloads the [official CPython 3.14.10 Windows x64 embeddable distribution](https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip). To build offline, pass the path to this ZIP as the third argument to upgrade.py. The builder checks the archive SHA-256, each missing file and the complete 6,812-file runtime inventory. The original manifest, Python license and launcher's verification remain intact.
 
-For a separate private test, run `python tools/launcher/map_maker_bundle/verify_disc.py "../DW1-Island/Map Maker/DW1MapMaker.exe" "<path to the imported US filesystem>" -v`. The test uses a disposable editor home. It opens each of the 241 original maps in a temporary workspace. It checks the original map list, search and keyboard selection, opens map 0, follows its fourth warp to map 1 and checks read-only conversation text on map 88.
+For a separate private test, run `python tools/launcher/map_maker_bundle/verify_disc.py "../DW1-Island/Map Maker/DW1MapMaker.exe" "<path to the imported US filesystem>" -v`. The test uses a disposable editor home. It opens each of the 241 original maps in a temporary workspace. It checks the original map list, search and keyboard selection, opens map 0, verifies its warp endpoint and checks for blocked saves and stale files. It also checks the destination list width, follows its fourth warp to map 1 and checks read-only conversation text on map 88.
+
+For a private two-way warp check, prepare a project with one original map and one custom room, each with a single free warp and a valid arrival. Run `python tools/launcher/map_maker_bundle/verify_warp_pair.py "../DW1-Island/Map Maker/DW1MapMaker.exe" "<imported US filesystem>" "<folder containing .dw1project>"`. The test uses a temporary copy. It compares both directions and checks that stale link and unlink requests leave the files unchanged.
 
 The launcher test needs Tk and a desktop. It runs with a temporary user folder. Windows tests scan 40 deliberately unreadable packages. Other hosts supply the same error rows in memory because the Windows build validates a platform-specific ZIP example.
 
@@ -121,6 +126,17 @@ python tools/launcher/map_maker_bundle/verify_launcher_trip.py $Log.FullName --r
 ```
 
 The check requires both model loads on each arrival, the title registration, the exit destination and paired conversation starts and completions in order. It cannot confirm what appeared on screen or the content of a memory card. Keep these logs private.
+
+### Launcher trip with one boss
+
+Use a private profile containing only the test mod. Enter the custom room through a two-way warp, return to its original map, enter again and defeat the stationary boss. Confirm the dialogue and the reward in the game. Use the launcher’s assigned room number, the original map ID, the source warp slot and the model ID from that session. For the private Gate Trial test these were 256, 0, 9 and 80. The editable project used 258 before the launcher assigned 256.
+
+```powershell
+$Log = Get-ChildItem "$env:LOCALAPPDATA/DW1Extended/logs/game-*.log" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+python tools/launcher/map_maker_bundle/verify_launcher_battle.py $Log.FullName --room 256 --via 0 --warp 9 --model 80
+```
+
+This checks both transitions and the enemy contact sequence through victory and restoration of the player’s selection. It expects no other expansion visits before this trip. Keep the log private.
 
 ## Private Windows checks
 

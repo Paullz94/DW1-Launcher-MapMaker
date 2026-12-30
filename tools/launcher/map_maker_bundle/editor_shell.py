@@ -1,6 +1,26 @@
 """Stack the existing panels beside the map on narrow displays."""
 from .base_editor_shell import *
 from . import base_editor_shell as original
+from PySide6.QtWidgets import QTreeWidgetItem
+
+
+class SceneRow(QTreeWidgetItem):
+    # The bundled PySide retains the children returned by takeChild and
+    # takeChildren. removeChild transfers ownership back to Python correctly.
+    def takeChild(self, index):
+        item = self.child(index)
+        if item is not None:
+            self.removeChild(item)
+        return item
+
+    def takeChildren(self):
+        items = [self.child(index) for index in range(self.childCount())]
+        for item in reversed(items):
+            self.removeChild(item)
+        return items
+
+
+original.QTreeWidgetItem = SceneRow
 
 
 class EditorShell(original.EditorShell):

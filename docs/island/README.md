@@ -1,3 +1,11 @@
+# Studio R47
+
+The [Dutch test report](R47-Testverslag.md) covers linking and unlinking a custom map from an original map, switching between maps and running Play. To connect two free warps, save both maps in the same project, choose the destination and its free warp, then click **Link**. **Show on map** focuses the selected warp. The editor releases temporary Tools menu entries and discarded scene rows when you change maps. See the [build and test instructions](../../tools/launcher/map_maker_bundle/README.md).
+
+The private R47 Windows ZIP SHA-256 is `a78309b16a086d7460df1ab1d0803fc1dced1de0a799e92877bc8c42610959fc`.
+
+---
+
 # Studio R42
 
 The [Dutch test report](R42-Testverslag.md) covers the encounter editor and a private Boss map. For a custom Enemy or Boss, open **Statistics and drops… → Statistics → Run from battle**. Solo boss always blocks escape. During Play preparation, click **Cancel test** below the map or press **Alt+C**. See the [build and test instructions](../../tools/launcher/map_maker_bundle/README.md).

@@ -145,6 +145,24 @@ class DiscLibrary(unittest.TestCase):
         QTest.qWait(120)
         self.assertEqual(target.currentText(), saved)
         self.assertTrue(destination.isEnabled())
+        # Linking and unlinking both start by reading the active original
+        # map. Exercise that path before following the existing exit.
+        from unittest.mock import patch, PropertyMock
+        for paired in (False, True):
+            endpoint = w._warp_endpoint(page, 3, allow_paired=paired)
+            self.assertEqual((endpoint.map_id, endpoint.slot), (0, 3))
+            self.assertEqual(endpoint.project_path, page.workspace.project_path.resolve())
+            self.assertIs(endpoint.vanilla_project, page.workspace.project)
+        for owner, field in ((page, "dirty"), (page.builds, "busy")):
+            with patch.object(type(owner), field, new_callable=PropertyMock, return_value=True):
+                with self.assertRaisesRegex(ValueError, "Save the map"):
+                    w._warp_endpoint(page, 3)
+        with patch("tools.map_editor.authoring_file_transaction.authoring_file_sha256",
+                   return_value="changed"):
+            with self.assertRaisesRegex(ValueError, "changed on disk"):
+                w._warp_endpoint(page, 3)
+        popup = target.view()
+        self.assertGreaterEqual(popup.minimumWidth(), popup.sizeHintForColumn(0))
         destination.click()
         self.open_editor(1)
 

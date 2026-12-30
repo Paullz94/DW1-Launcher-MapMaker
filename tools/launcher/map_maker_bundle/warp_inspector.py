@@ -24,6 +24,7 @@ class _CancelSearch(QObject):
 class WarpInspector(original.WarpInspector):
     def __init__(self, page, form, project):
         super().__init__(page, form, project)
+        self.edit_on_map.setText("Show on map")
         self.route_help = QLabel()
         self.route_help.setObjectName("muted")
         self.route_help.setWordWrap(True)
@@ -34,6 +35,17 @@ class WarpInspector(original.WarpInspector):
         self.cancel_search = _CancelSearch(self)
         self.target.installEventFilter(self.cancel_search)
         self.target.lineEdit().installEventFilter(self.cancel_search)
+
+    def bind(self, *args, **kwargs):
+        previous = self.context_key
+        super().bind(*args, **kwargs)
+        if previous != self.context_key:
+            # Give duplicate names and their map numbers room in the popup
+            # while leaving the inspector and the map canvas at their widths.
+            view = self.target.view()
+            extra = view.verticalScrollBar().sizeHint().width() + 16
+            screen = self.target.screen().availableGeometry().width()
+            view.setMinimumWidth(min(view.sizeHintForColumn(0) + extra, screen // 2))
 
     def _cancel_search(self):
         if self.slot is not None and not self.controls.locked:

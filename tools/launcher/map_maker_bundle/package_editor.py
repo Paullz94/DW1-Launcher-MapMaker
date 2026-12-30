@@ -47,12 +47,12 @@ def rebuild(exe, *, test2=False):
     modules = ["theme", "home", "specialist_presentation", "commands"]
     if test2:
         modules.extend(("map_browser_shell", "gallery", "qt_test_room_session", "warp_inspector",
-                        "vanilla_asset_comparison", "navigation_interaction_proof",
+                        "vanilla_asset_comparison", "navigation_interaction_proof", "vanilla_interaction_proof",
                         "vanilla_script_interaction_proof", "application_interaction_proof",
                         "new_map_wizard", "project_sharing", "npc_spawn_inspector",
                         "npc_spawn_interaction_proof", "standalone_visual_proof",
                         "foreground_wizard_interaction_proof", "interaction_proof_support", "layout_persistence_proof", "editor_shell",
-                        "preparation_progress",
+                        "preparation_progress", "studio_shell", "scene_asset_catalog", "vanilla_editor",
                         "visual_composer_session", "single_map_exchange", "single_map_dialog", "editor_test_content_build",
                         "item_spawn_tool", "enemy_combat", "play_feedback", "npc_conversation", "community_project_package"))
     else:
