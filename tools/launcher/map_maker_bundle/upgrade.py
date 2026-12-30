@@ -6,11 +6,12 @@ import zipfile
 from build import HERE, digest
 from package_editor import rebuild
 from presentation import install
+from runtime_files import restore_runtime
 
 TEST2 = "da320ecc648de62c480cf4fd74730ccd90ce53bdbf429303e85e60701dcddd88"
 
 
-def upgrade(archive, root):
+def upgrade(archive, root, python_zip=None):
     if sys.version_info[:2] != (3, 12) or digest(archive) != TEST2:
         raise ValueError("Requires Python 3.12 and the official DW1-Paired-Test-2.zip")
     output = root.with_name(root.name + ".zip")
@@ -19,6 +20,7 @@ def upgrade(archive, root):
     root.mkdir()
     with zipfile.ZipFile(archive) as source:
         source.extractall(root)
+    print("RuntimeKit files verified", restore_runtime(root, python_zip))
     editor = root / "Map Maker/DW1MapMaker.exe"
     rebuild(editor, test2=True)
     identity = digest(editor)

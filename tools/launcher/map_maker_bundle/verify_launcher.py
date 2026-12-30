@@ -39,6 +39,31 @@ class LauncherChecks(unittest.TestCase):
             time.sleep(.01)
         self.fail("Launcher did not finish refreshing")
 
+    def test_first_disc(self):
+        import os
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from tools.launcher.paired_editor import first_disc
+
+        with patch.dict(os.environ, LOCALAPPDATA=str(self.home), DW1EXT_MAP_MAKER_HOME=""):
+            cue = self.home / "Disc with spaces.cue"
+            game = SimpleNamespace(cue_path=cue)
+            self.assertEqual(first_disc(None), ())
+            self.assertEqual(first_disc(game), ())
+            cue.touch()
+            self.assertEqual(first_disc(game), ("--game-source", str(cue)))
+            with patch.dict(os.environ, DW1EXT_MAP_MAKER_HOME="custom"):
+                self.assertEqual(first_disc(game), ())
+            saved = self.home / "DW1Extended Map Maker/local_game_data/editor-source-folder.json"
+            saved.parent.mkdir(parents=True)
+            saved.touch()
+            self.assertEqual(first_disc(game), ())
+            saved.unlink()
+            disc = saved.parent / "extracted/disc/slus_010_32/map-maker-game-source-selection.json"
+            disc.parent.mkdir(parents=True)
+            disc.touch()
+            self.assertEqual(first_disc(game), ())
+
     def test_return_and_contrast(self):
         from tkinter import ttk
         from contrast import ratio

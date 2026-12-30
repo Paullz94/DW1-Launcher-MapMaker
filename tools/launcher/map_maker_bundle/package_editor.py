@@ -23,7 +23,7 @@ def rebuild(exe, *, test2=False):
     entries = dict(pyz.toc)
     modules = ["theme", "home", "specialist_presentation", "commands"]
     if test2:
-        modules.append("map_browser_shell")
+        modules.extend(("map_browser_shell", "gallery"))
     else:
         modules.append("event_field_interaction_proof")
     for name in modules:

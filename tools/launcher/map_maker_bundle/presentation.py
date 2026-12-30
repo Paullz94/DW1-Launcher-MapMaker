@@ -18,6 +18,7 @@ def install(root):
     app = launcher / "app.py"
     source = app.read_text(encoding="utf-8")
     changes = {
+        "command = editor_command()": "command = editor_command(self.snapshot.game)",
         "            self.mod_tree.selection_set(retained)": """            self.mod_tree.selection_set(retained)
             self.mod_tree.focus(retained[0])
             self.mod_tree.see(retained[0])""",

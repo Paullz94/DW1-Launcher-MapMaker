@@ -50,6 +50,11 @@ class MapBrowserShell(original.MapBrowserShell):
             self.title.setText("Custom maps")
         elif title == "Vanilla Maps":
             self.title.setText("Original maps")
+        self.search.setAccessibleName(self.title.text() + " search")
+        self.filter.setAccessibleName(self.title.text() + " filter")
+        self.view.setAccessibleName(self.title.text() + " results")
+        self.search.setToolTip("Ctrl+F to search. Press Down to browse, Enter to open or Esc to clear."
+                               if title == "Vanilla Maps" else "")
         failed = title == "Vanilla Maps" and config["subtitle"] == _LOAD_ERROR
         if failed:
             self.subtitle.setTextFormat(Qt.TextFormat.RichText)
@@ -67,6 +72,17 @@ class MapBrowserShell(original.MapBrowserShell):
             self.subtitle.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
             self.subtitle.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             self.subtitle.setText(config["subtitle"])
+        if title == "Vanilla Maps" and not failed:
+            if not page.metadata_loaded and config["subtitle"].startswith("Loading"):
+                self.name.setText("Loading maps…")
+                self.badge.setText("Reading game files")
+            elif page.metadata_loaded:
+                if page.proxy.rowCount():
+                    self.subtitle.setText("Ctrl+F to search  ·  ↓ to browse  ·  Enter to open")
+                elif page.search.text():
+                    self.subtitle.setText("Press Esc to clear your search or try a different filter.")
+                else:
+                    self.subtitle.setText(config["subtitle"])
 
     def activate(self, page):
         super().activate(page)

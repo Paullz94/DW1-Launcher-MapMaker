@@ -1,3 +1,31 @@
+# Studio R11
+
+Use the [build instructions](../../tools/launcher/map_maker_bundle/README.md) to create the paired preview. The public Test 2 download remains unchanged.
+
+## Connected library and first use
+
+The launcher passes the validated disc through the normal editor import flow on first use. Both existing folder preferences and imported discs take priority. After connecting the disc, the home screen shows a local map preview. A project shortcut guide fills the second preview area until a custom preview is available. The map browser distinguishes loading from missing files. Ctrl+F selects the query, Down focuses results, Enter opens the selection and Escape clears the text. If a filter removes the current selection the first matching map is selected.
+
+## Runtime repair
+
+The Test 2 runtime manifest expects 6,812 files. Its ZIP contains 6,257 of those files and lacks 555 CPython library modules. The builder restores the exact files from the official Windows embeddable distribution before packaging. The original component identity and launch-time checks remain unchanged. The new [asset audit](Asset-audit.txt) also checks the runtime files inside the completed ZIP.
+
+## Verification
+
+The R11 package passed 4 path tests, 3 launcher checks, 3 package checks and 13 Qt checks at each of four scale factors. The two private checks in verify_disc.py passed using a supported US filesystem and an isolated project folder. They cover 241 original maps, filtering, empty results, opening the current result, following a warp from map 0 to map 1 and viewing read-only dialogue on map 88.
+
+The Windows executables were exercised under Wine. In the initial R9 diagnostics, the built-in original map, custom map, panel restoration and weather suites passed 42 checks. The old navigation and dialogue diagnostics still fail. One reads a missing open_target attribute and the other expects the Conversation control to open a graph. The R11 tests exercise the visible destination and conversation controls. They do not establish coverage of all routes or advanced graph editing. Some setup and model diagnostics are Windows-specific. During first setup on this host the launcher spends several minutes compiling local files.
+
+No private game files, screenshots of retail maps, private test outputs or local paths are included. Native Windows, extended gameplay and independent beginner usability remain unverified.
+
+## End-to-end test under Wine
+
+After restoring the matching Python files to a disposable copy of R9, Prepare game completed all 429 compilation steps. R11 recognized the prepared installation. The local Wine 10 prefix requires the native Windows UCRT for executable paths that use crealf. The initial attempt to start Vanilla without the pythonw.exe override terminated in Wine. With native UCRT selected for the local Wine test, the R11 launcher reached the intro, title screen and main menu. Exiting returned to Vanilla with mods off. Audio was unavailable. No Wine settings are shipped.
+
+R10 opened File City from the search results. R11 retained it in Recent maps. On the R11 test machine, Ctrl+N created a disposable exterior room using the Forest preset. We dragged the start marker, saved with Ctrl+S, closed the editor, opened it again via Ctrl+M and loaded the project from Recent maps. The marker remained at the new location. The project preview replaced the shortcut guide. Both extracted filesystems contained the same 818 files with identical bytes. The two original input files were unchanged.
+
+---
+
 # Studio R9 review
 
 Based on public Test 2 at 1872e9f. See the [build instructions and controls](../../tools/launcher/map_maker_bundle/README.md). The published GitHub release is unchanged.

@@ -11,6 +11,10 @@ class LibraryGuide(QObject):
 
     def eventFilter(self, content, event):
         page = self.parent()
+        if content in (page.vanilla_card.art, page.expansion_card.art) and event.type() in (
+                QEvent.Type.ShowToParent, QEvent.Type.HideToParent, QEvent.Type.Resize):
+            page.room_guide.setFixedHeight(page.vanilla_card.art.height())
+            page.room_guide.setVisible(not page.vanilla_card.art.isHidden() and page.expansion_card.art.isHidden())
         if event.type() == QEvent.Type.Resize and content is page:
             compact = event.size().height() < 660
             if compact != getattr(self, "compact", None):
@@ -23,6 +27,35 @@ class LibraryGuide(QObject):
             elif label.text() == "Create, edit and explore Digimon World maps.":
                 label.setText("Browse the original game or open a custom project.")
         return False
+
+
+def room_guide():
+    """Reserve the preview slot for file commands until there is actual custom artwork."""
+    guide = QWidget()
+    guide.setObjectName("roomGuide")
+    guide.setStyleSheet("""
+        QWidget#roomGuide {background:#112123; border-radius:6px;}
+        QLabel {color:#ebf3f1; font-size:15px;}
+        QLabel#guideHeading {color:#9bbab5; font-size:13px; font-weight:700; letter-spacing:1px;}
+        QLabel#guideKey {color:#83dfb1; font-weight:700;}
+    """)
+    grid = QGridLayout(guide)
+    grid.setContentsMargins(22, 16, 22, 16)
+    grid.setHorizontalSpacing(18)
+    heading = QLabel("PROJECT SHORTCUTS")
+    heading.setObjectName("guideHeading")
+    grid.addWidget(heading, 0, 0, 1, 2)
+    for row, (key, text) in enumerate((
+            ("Ctrl+N", "Create a new map"),
+            ("Ctrl+O", "Open or import a project"),
+            ("Ctrl+S", "Save changes")), 1):
+        shortcut = QLabel(key)
+        shortcut.setObjectName("guideKey")
+        grid.addWidget(shortcut, row, 0)
+        grid.addWidget(QLabel(text), row, 1)
+    grid.setColumnStretch(1, 1)
+    guide.hide()
+    return guide
 
 
 def reference_panel(page):
@@ -133,6 +166,10 @@ def build_home(page, *, recent_store=None):
     page.connect_game_button.setMinimumHeight(40)
     page.connect_game_button.show()
     page.library_guide = LibraryGuide(page)
+    page.room_guide = room_guide()
+    page.expansion_card.layout().insertWidget(1, page.room_guide)
+    for card in (page.vanilla_card, page.expansion_card):
+        card.art.installEventFilter(page.library_guide)
     content.installEventFilter(page.library_guide)
     page.installEventFilter(page.library_guide)
     page.files_shortcut = QShortcut("Alt+G", page)
