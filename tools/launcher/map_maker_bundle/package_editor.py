@@ -52,6 +52,7 @@ def rebuild(exe, *, test2=False):
                         "new_map_wizard", "project_sharing", "npc_spawn_inspector",
                         "npc_spawn_interaction_proof", "standalone_visual_proof",
                         "foreground_wizard_interaction_proof", "interaction_proof_support", "layout_persistence_proof", "editor_shell",
+                        "preparation_progress",
                         "visual_composer_session", "single_map_exchange", "single_map_dialog", "editor_test_content_build",
                         "item_spawn_tool", "play_feedback", "npc_conversation", "community_project_package"))
     else:

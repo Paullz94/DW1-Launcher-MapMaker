@@ -1,3 +1,11 @@
+# Studio R40
+
+The [Dutch test report](R40-Testverslag.md) covers Play feedback, a private encounter test and a longer navigation run. The [build instructions](../../tools/launcher/map_maker_bundle/README.md) include a new progress and cancellation check.
+
+The private R40 Windows ZIP SHA-256 is `9d322963a42010d8513a3e8f84b2a6f13dc23088e67c66282cc287b5d2ab6673`.
+
+---
+
 # Studio R39
 
 The [Dutch test report](R39-Testverslag.md) covers the compact editor, panel shortcuts and layout restoration on original and custom maps. See the [build and test instructions](../../tools/launcher/map_maker_bundle/README.md) for the private keyboard check.

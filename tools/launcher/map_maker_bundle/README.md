@@ -1,4 +1,4 @@
-# Studio R39 preview
+# Studio R40 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -12,6 +12,7 @@ python -m unittest discover -s tests/launcher -v
 python tools/launcher/map_maker_bundle/upgrade.py DW1-Paired-Test-2.zip ../DW1-Island
 python -I tools/launcher/map_maker_bundle/verify_package.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python tools/launcher/map_maker_bundle/verify_recovery.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
+python tools/launcher/map_maker_bundle/verify_preparation.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python tools/launcher/map_maker_bundle/verify_items.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python -I -B tools/launcher/map_maker_bundle/verify_launcher.py ../DW1-Island -v
 python tools/launcher/map_maker_bundle/verify_ui.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
@@ -26,6 +27,20 @@ For a separate private test, run `python tools/launcher/map_maker_bundle/verify_
 The launcher test needs Tk and a desktop. It runs with a temporary user folder. Windows tests scan 40 deliberately unreadable packages. Other hosts supply the same error rows in memory because the Windows build validates a platform-specific ZIP example.
 
 The older build.py path requires the private December 15 archive. Use upgrade.py for the public distribution. Output ZIP timestamps may vary.
+
+## Play status
+
+The top timer counts the whole preparation. For longer steps, the lower line shows the time spent on that step and when the last message arrived. A message can be a status update without a new file count. “Last reported” keeps the last confirmed count for the current build while the compiler reports other information. The count resets on a new build or phase. Open Details for the original messages.
+
+## Private encounter in Play
+
+For an isolated test, place a single original Enemy on a Plain map and apply the matching Starting settings. Save the map and start Play. Press F3 before contact, turn it off again, then approach the Enemy. Check the dialogue on screen, finish the encounter and keep a private copy of that session’s game.log before the next test. The following example uses model 80 at X −550, Y 0, Z −50 on map 256.
+
+```powershell
+python tools/launcher/map_maker_bundle/verify_encounter_session.py $Log --room 256 --model 80 --position -550 0 -50
+```
+
+Use `--escape-to 204` for an escape back to map 204, `--defeat` after losing, or `--victory` after winning. For a victory, toggle F3 again before leaving the map to check that only the player and partner remain. The check connects the first battle in the log to the selected model and the observed coordinates. Check reward amounts, dialogue wrapping and the playable destination visually. The log alone cannot verify them.
 
 ## Private map and script checks
 
