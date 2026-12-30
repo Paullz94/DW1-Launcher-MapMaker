@@ -39,6 +39,35 @@ class LauncherChecks(unittest.TestCase):
             time.sleep(.01)
         self.fail("Launcher did not finish refreshing")
 
+    def test_return_and_contrast(self):
+        from tkinter import ttk
+        from contrast import ratio
+        app = self.launcher
+        invoked = []
+        editor = app.map_editor_button
+        editor.configure(command=lambda: invoked.append("editor"))
+        editor.focus_force()
+        self.window.update()
+        editor.event_generate("<Return>")
+        self.window.update()
+        self.assertEqual(invoked, ["editor"])
+        editor.state(["disabled"])
+        editor.event_generate("<Return>")
+        self.window.update()
+        self.assertEqual(invoked, ["editor"])
+        style = ttk.Style(self.window)
+        for key in ("Accent", "Editor", "PanelQuiet", "Quiet", "LibraryAction", "Footer"):
+            basic = "rect-accent" if key == "Accent" else "rect-basic"
+            hover = "rect-accent-hover" if key == "Accent" else "rect-hover"
+            for states, image in (((), basic), (("active",), hover), (("focus",), "border-accent-hover"),
+                                  (("pressed",), "border-basic"), (("disabled",), "border-basic")):
+                surface = self.window.island_images[image]
+                background = surface.get(surface.width() // 2, surface.height() // 2)
+                ink = style.lookup(key + ".TButton", "foreground", state=states)
+                foreground = [n / 257 for n in self.window.winfo_rgb(ink)]
+                with self.subTest(button=key, state=states):
+                    self.assertGreaterEqual(ratio(foreground, background), 4.5)
+
     def test_library_navigation(self):
         app = self.launcher
         tree = app.mod_tree
@@ -98,5 +127,6 @@ class LauncherChecks(unittest.TestCase):
 
 if __name__ == "__main__":
     bundle = Path(sys.argv.pop(1)).resolve()
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     sys.path.insert(0, str(bundle / "_internal"))
     unittest.main()

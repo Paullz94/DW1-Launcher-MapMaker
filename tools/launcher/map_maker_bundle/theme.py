@@ -140,4 +140,5 @@ def apply_theme(application):
         QScrollBar::handle {background:#4a6382; border-radius:4px;}
         QScrollBar::handle:hover {background:#738eac;}
         QToolTip {background:#203654; color:white; padding:5px; border:1px solid #547395;}
-    """ % font + action_style('QPushButton') + action_style('QPushButton#primary', True))
+    """ % font + action_style('QPushButton') + action_style('QPushButton#primary', True)
+        + action_style('QPushButton#quietAction') + action_style('QPushButton#editorPrimary', True))

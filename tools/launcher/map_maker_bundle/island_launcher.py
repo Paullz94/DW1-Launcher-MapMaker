@@ -27,6 +27,8 @@ def configure_launcher_style(root):
     style.configure("Section.TLabel", font=(face, -20, "bold"))
     style.configure("Launcher.Treeview", rowheight=36)
     style.configure("Launcher.TCombobox", padding=7)
+    style.map("Launcher.TCombobox", bordercolor=[("focus", COLORS["accent"])])
+    style.map("Launcher.Treeview", bordercolor=[("focus", COLORS["accent"])])
     style.map("Launcher.TCombobox", background=[("active", "#31564e"), ("readonly", COLORS["panel_alt"])])
     root.option_add("*TCombobox*Listbox.font", (face, -14))
     style.configure("Island.TLabel", font=(face, -14), background=COLORS["panel"], foreground=COLORS["muted"])
@@ -78,7 +80,19 @@ class LauncherHero(base.LauncherHero):
         self.coords(self._progress_window, 34, 205)
         self.itemconfigure(self._progress_window, anchor="nw")
 
+
+def activate_focused(event):
+    # The widget binding consumes Return before any platform class binding.
+    event.widget.invoke()
+    return "break"
+
+
 def finish(app):
+    for button in (app.play_button, app.map_editor_button, app.new_profile_button,
+                   app.install_mod_button, app.search_clear, app.refresh_mods_button,
+                   app.choose_game_button, app.runtime_setup_button):
+        button.bind("<Return>", activate_focused)
+        button.bind("<KP_Enter>", activate_focused)
     app.map_editor_button.configure(style="Editor.TButton")
     app.profile_combo.configure(width=18, font=(app.root.island_font, -14))
     app.detail_text.configure(font=(app.root.island_font, -14))

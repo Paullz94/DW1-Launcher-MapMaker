@@ -1,4 +1,4 @@
-# Praktijktest van Studio R8
+# Praktijktest van Studio R9
 
 Gebruik een nieuwe, schrijfbare map voor de uitgepakte Windows-versie. Werk op een kopie van je project en in een apart testprofiel. Gebruik alleen je eigen ondersteunde US-versie van DW1 (SLUS-01032). De test is lokaal. Deel geen spelbestanden, saves of screenshots van beschermd materiaal.
 

@@ -181,5 +181,9 @@ def install(window):
     window.addAction(action)
     # The native toolbar owns its layout, overflow handling and controls.
     window.studio.header.addAction(action)
+    find_control = window.studio.header.widgetForAction(action)
+    find_control.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+    find_control.setAccessibleName("Find a command")
+    find_control.setAccessibleDescription("Ctrl+K")
     menu.insertAction(menu.actions()[0], action)
     action.triggered.connect(lambda: search(window))

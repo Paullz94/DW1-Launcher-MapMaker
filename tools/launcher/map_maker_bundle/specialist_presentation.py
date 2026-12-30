@@ -102,6 +102,7 @@ def present_page(page):
             if button.text() == "Open Room…":
                 button.setStyleSheet(action_style("QPushButton", True))
     elif kind == "CustomItemsPage":
+        configure_item_controls(page)
         combo = page.add_category
         longest = max((combo.fontMetrics().horizontalAdvance(combo.itemText(i))
                        for i in range(combo.count())), default=0)
@@ -132,3 +133,78 @@ def present_page(page):
     row.addLayout(words, 1)
     heading.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
     target.layout().insertWidget(0, heading)
+
+
+def configure_item_controls(page):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QShortcut
+
+    page.project_name.setAccessibleName("Item project name")
+    page.fields["name"].setAccessibleName("Item name")
+    page.list.setAccessibleName("Custom items")
+    page.search.setAccessibleName("Search items")
+    page.search.setPlaceholderText("Search items…  Ctrl+F")
+    page.apply_button.setToolTip("Apply the current item (Ctrl+Enter)")
+    page.add_button.setToolTip("Create an item in the selected category")
+    page.delete_button.setAccessibleDescription("Delete the selected item from this project")
+
+    def remember_item():
+        page.previous_item_id = page.selected_id
+
+    def start_naming():
+        if page.selected_id is None or page.selected_id == getattr(page, "previous_item_id", None):
+            return
+        name = page.fields["name"]
+        if not name.isEnabled() or page.error.text():
+            return
+        page.tabs.setCurrentIndex(0)
+        name.setFocus()
+        name.selectAll()
+
+    for button in (page.add_button, page.duplicate_button):
+        button.pressed.connect(remember_item)
+        button.clicked.connect(start_naming)
+
+    def focus_search():
+        if page.search.isVisible() and page.search.isEnabled():
+            page.search.setFocus()
+            page.search.selectAll()
+
+    for keys, handler in (("Ctrl+F", focus_search), ("Ctrl+Return", page.apply_button.click),
+                          ("Ctrl+Enter", page.apply_button.click)):
+        shortcut = QShortcut(keys, page)
+        shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        shortcut.activated.connect(handler)
+
+    page.status.connect(lambda message: explain_item_status(page, message))
+
+
+def explain_item_status(page, message):
+    """Keep the editor's validation results, then help correct the offending field."""
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QMainWindow
+
+    fields = {
+        "name must be non-empty text": ("name", "Enter an item name."),
+        "description must be non-empty text": ("description", "Enter an item description."),
+        "buy price must be an integer": ("buy_price", "Enter a whole number for the buy price."),
+        "sell price must be an integer": ("sell_price", "Enter a whole number for the sell price."),
+    }
+    if message in fields and message == page.error.text():
+        key, hint = fields[message]
+        page.error.setText(hint)
+        field = page.fields[key]
+        if field.isEnabled() and page.isVisible():
+            page.tabs.setCurrentIndex(0 if key in ("name", "description") else 1)
+            field.setFocus()
+            field.selectAll()
+    elif message == "Item changes applied. Save to publish the project.":
+        hint = "Item updated. Press Ctrl+S to save the project."
+    else:
+        return
+    def update_status():
+        window = page.window()
+        if page.isVisible() and isinstance(window, QMainWindow) and window.statusBar().currentMessage() == message:
+            window.statusBar().showMessage(hint, 6000)
+
+    QTimer.singleShot(0, page, update_status)

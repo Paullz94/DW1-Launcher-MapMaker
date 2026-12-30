@@ -193,6 +193,8 @@ class InterfaceChecks(unittest.TestCase):
         header = self.window.studio.header
         button = header.widgetForAction(self.window.find_command)
         self.assertTrue(button.isVisible())
+        self.assertEqual(button.focusPolicy(), Qt.FocusPolicy.TabFocus)
+        self.assertEqual(button.accessibleName(), "Find a command")
         self.assertTrue(header.rect().contains(button.geometry()))
         QTimer.singleShot(100, choose_warps)
         button.click()
@@ -243,6 +245,101 @@ class InterfaceChecks(unittest.TestCase):
                     width = max(combo.fontMetrics().horizontalAdvance(combo.itemText(i))
                                 for i in range(combo.count()))
                     self.assertGreaterEqual(combo.width(), width + 35)
+
+    def test_item_keyboard_and_validation(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+        from PySide6.QtWidgets import QFileDialog
+        from tools.map_editor.qt.commands import available
+
+        self.window.resize(880, 675)
+        next(a for name, _, a in available(self.window) if name == "Items").trigger()
+        for _ in range(120):
+            QTest.qWait(30)
+            if self.window.stack.currentWidget() is not self.page:
+                break
+        page = self.window.stack.currentWidget()
+        self.assertEqual(page.project_name.accessibleName(), "Item project name")
+        self.assertEqual(page.list.accessibleName(), "Custom items")
+        page.add_button.setFocus()
+        QTest.keyClick(page.add_button, Qt.Key.Key_Space)
+        name = page.fields["name"]
+        self.assertTrue(name.hasFocus())
+        self.assertEqual(name.selectedText(), name.text())
+        QTest.keyClick(name, Qt.Key.Key_Backspace)
+        page.tabs.setCurrentIndex(2)
+        page.apply_button.click()
+        QTest.qWait(40)
+        self.assertEqual(page.tabs.currentIndex(), 0)
+        self.assertTrue(name.hasFocus())
+        self.assertEqual(page.error.text(), "Enter an item name.")
+        self.assertEqual(self.window.statusBar().currentMessage(), page.error.text())
+        self.assertEqual(page.list.count(), 1)
+        QTest.keyClicks(name, "Mint")
+        QTest.keyClick(name, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
+        QTest.qWait(40)
+        self.assertFalse(page.pending)
+        self.assertTrue(page.dirty)
+        self.assertTrue(page.list.item(0).text().startswith("Mint"))
+        self.assertIn("Ctrl+S", self.window.statusBar().currentMessage())
+        QTest.keyClick(name, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
+        self.assertTrue(page.search.hasFocus())
+        QTest.keyClicks(page.search, "Min")
+        page.tabs.setCurrentIndex(2)
+        page.duplicate_button.click()
+        self.assertEqual(page.tabs.currentIndex(), 0)
+        self.assertEqual(page.list.count(), 2)
+        self.assertEqual(name.selectedText(), name.text())
+        self.assertTrue(name.hasFocus())
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "keyboard.json"
+            with patch.object(QFileDialog, "getSaveFileName", return_value=(str(target), "")):
+                QTest.keyClick(name, Qt.Key.Key_S, Qt.KeyboardModifier.ControlModifier)
+                QTest.qWait(50)
+            self.assertTrue(target.is_file())
+            self.assertFalse(page.dirty)
+            self.assertIn("Mint Copy", target.read_text(encoding="utf-8"))
+
+    def test_button_contrast(self):
+        from PySide6.QtCore import QPoint
+        from PySide6.QtTest import QTest
+        from tools.map_editor.qt.commands import available
+        from contrast import ratio
+
+        def check(button, state):
+            rendered = button.grab().toImage()
+            color = rendered.pixelColor(round(8 * rendered.devicePixelRatio()), rendered.height() // 2)
+            ink = button.palette().buttonText().color()
+            with self.subTest(button=button.text(), state=state):
+                self.assertGreaterEqual(ratio(ink.getRgb(), color.getRgb()), 4.5)
+
+        def exercise(button):
+            QTest.mouseMove(self.window, QPoint(2, 2))
+            button.clearFocus()
+            check(button, "normal")
+            QTest.mouseMove(button, button.rect().center())
+            check(button, "hover")
+            button.setFocus()
+            check(button, "focus")
+            button.setDown(True)
+            check(button, "pressed")
+            button.setDown(False)
+            button.setEnabled(False)
+            check(button, "disabled")
+            button.setEnabled(True)
+
+        exercise(self.page.connect_game_button)
+        next(a for name, _, a in available(self.window) if name == "Items").trigger()
+        for _ in range(120):
+            QTest.qWait(30)
+            if self.window.stack.currentWidget() is not self.page:
+                break
+        page = self.window.stack.currentWidget()
+        page.add_button.click()
+        QTest.qWait(50)
+        for button in (page.add_button, page.duplicate_button, page.delete_button, page.apply_button):
+            exercise(button)
+        page.undo()
 
     def test_item_project_round_trip(self):
         from PySide6.QtCore import Qt

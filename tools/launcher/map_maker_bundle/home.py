@@ -125,6 +125,8 @@ def build_home(page, *, recent_store=None):
     for button, key in ((page.vanilla_button, 'Alt+1'), (page.open_button, 'Alt+2')):
         button.setShortcut(key)
         button.setAccessibleDescription(f"{button.text()} ({key})")
+    page.recent_empty.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    page.recent_list.setAccessibleName("Recent maps")
     page.recent_open.setText('Open selected map')
     page.connect_game_button.setText('Game files…')
     page.connect_game_button.setToolTip('Choose a US disc image (.cue) or an extracted game folder.')
