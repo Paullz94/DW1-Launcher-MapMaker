@@ -33,6 +33,26 @@ class InterfaceChecks(unittest.TestCase):
     def record_error(self, *args):
         self.errors.append("".join(traceback.format_exception(*args)))
 
+    def test_map_export_size(self):
+        from types import SimpleNamespace
+        from tools.map_editor.qt.single_map_exchange import MapExportDialog
+        from PySide6.QtWidgets import QScrollArea
+        with tempfile.TemporaryDirectory() as folder:
+            page = type("ExpansionEditorPage", (), {})()
+            page.document = SimpleNamespace(room=SimpleNamespace(display_name="Exterior"),
+                                            room_project_path=Path(folder) / "projects/rooms/demo/room.json")
+            dialog = MapExportDialog(self.window, page, Path(folder))
+            self.addCleanup(dialog.close)
+            dialog.show()
+            self.app.processEvents()
+            self.assertTrue(dialog.rights.isVisible())
+            self.assertFalse(dialog.action.isEnabled())
+            if dialog.screen().availableGeometry().height() >= 490:
+                self.assertGreaterEqual(dialog.height(), 420)
+                for area in dialog.findChildren(QScrollArea):
+                    self.assertFalse(area.verticalScrollBar().isVisible())
+            dialog.close()
+
     def test_theme_and_actions(self):
         from PySide6.QtGui import QPixmap
         for key in ("rect-basic", "rect-hover", "rect-accent", "rect-accent-hover", "border-basic", "border-accent-hover"):

@@ -1,6 +1,28 @@
-# Studio R11
+# Studio R15
 
 Use the [build instructions](../../tools/launcher/map_maker_bundle/README.md) to create the paired preview. The public Test 2 download remains unchanged.
+
+## Editing and testing maps
+
+The original asset comparison now updates grouped property rows correctly. In the warp inspector, choosing a destination enables the arrow to open the other map. Escape cancels a typed destination. The inspector explains whether to save, add a free warp on the destination map, link, or unlink. Linking updates both maps. The new-map wizard checks the selected recipe and compiler identity against the reviewed capabilities. The export window explains the supported configuration and how to return to the editor for disc import.
+
+The Windows Test 2 editor bundled an older runtime validator than its launcher. The build now uses the matching modules from the same pinned distribution and checks both source fingerprints. The suite validates all runtime files and rejects invalid patch metadata. No runtime manifest or playable map approval is changed.
+
+The Windows navigation and dialogue checks now use the visible inspector controls. They exercise linked and inactive transitions, undo and redo, save and reopen, switching between original and custom maps, extension editing, and access to read-only graphs. The test for double-clicking a warp sends Qt mouse events so the frozen executable needs no separate test library.
+
+See [the workflow and test commands](../../tools/launcher/map_maker_bundle/README.md#testing-the-map-workflow). The Windows ZIP SHA-256 is `dcaf05ff6828a550353dcc1eaba622eacde31ceb952006acad3dc54c72f4649a`.
+
+## R15 verification
+
+The Windows package passed the 4 path checks, 7 package checks, 3 launcher checks and 14 Qt checks at each of four scale factors. The 3 private tests loaded all 241 resolved maps through VanillaWorkspace, checked that the available time-of-day images had positive dimensions, exercised keyboard navigation and verified read-only dialogue. Both imported game directories retained the same 818 files with identical bytes.
+
+Windows integration tests ran under Wine 10. The navigation, dialogue, original map, custom map and panel persistence suites passed 57 checks in R13. The R14 editor changed the single map export window size. The only module changed between R14 and R15 in the editor archive was the Wine test session handler. A separate export from the real editor produced a single map and a playable package. The launcher installed the latter unchanged, kept the test profile active after restart, compiled 387 build steps and entered File City with one mod enabled.
+
+A copied runtime directory retained absolute CMake paths. Rerunning from the original location resolved that test failure. A later change to the launcher's generated code invalidated the previous editor workspace. The test preserved the old temporary workspace separately and prepared a new one. The build does not automatically remove or rewrite an existing workspace. Native Windows and audio still need a separate check.
+
+On the disposable profile, starting a game without a memory card allowed two complete round trips from the original Native Forest map 0 to a new plain room 256. The return destination was an existing entrance on map 0, separate from the newly placed trigger. The R15 editor loaded a separate Forest test map from Play, placed the character and returned to the editor on exit. A second launch loaded the same checkpoint in about 53 seconds including file checks. First-time setup took over 15 minutes on this host. The game intro showed a brief visual defect near the top edge.
+
+The R15 standalone weather preview suite passed six checks in a single editor process in about 170 seconds. It covered snow, grid and actor retention, undo and redo, save and reopen and restoring the original weatherless output. An earlier concurrent test exceeded its deadline. One subsequent attempt exited without producing a report. Weather rendering in the game remains unverified.
 
 ## Connected library and first use
 
@@ -10,11 +32,11 @@ The launcher passes the validated disc through the normal editor import flow on 
 
 The Test 2 runtime manifest expects 6,812 files. Its ZIP contains 6,257 of those files and lacks 555 CPython library modules. The builder restores the exact files from the official Windows embeddable distribution before packaging. The original component identity and launch-time checks remain unchanged. The new [asset audit](Asset-audit.txt) also checks the runtime files inside the completed ZIP.
 
-## Verification
+## R11 verification history
 
 The R11 package passed 4 path tests, 3 launcher checks, 3 package checks and 13 Qt checks at each of four scale factors. The two private checks in verify_disc.py passed using a supported US filesystem and an isolated project folder. They cover 241 original maps, filtering, empty results, opening the current result, following a warp from map 0 to map 1 and viewing read-only dialogue on map 88.
 
-The Windows executables were exercised under Wine. In the initial R9 diagnostics, the built-in original map, custom map, panel restoration and weather suites passed 42 checks. The old navigation and dialogue diagnostics still fail. One reads a missing open_target attribute and the other expects the Conversation control to open a graph. The R11 tests exercise the visible destination and conversation controls. They do not establish coverage of all routes or advanced graph editing. Some setup and model diagnostics are Windows-specific. During first setup on this host the launcher spends several minutes compiling local files.
+The Windows executables were exercised under Wine. In the initial R9 diagnostics, the built-in original map, custom map, panel restoration and weather suites passed 42 checks. At that point the old navigation and dialogue diagnostics failed. One reads a missing open_target attribute and the other expects the Conversation control to open a graph. The R11 tests exercise the visible destination and conversation controls. They do not establish coverage of all routes or advanced graph editing. Some setup and model diagnostics are Windows-specific. During first setup on this host the launcher spends several minutes compiling local files.
 
 No private game files, screenshots of retail maps, private test outputs or local paths are included. Native Windows, extended gameplay and independent beginner usability remain unverified.
 
@@ -54,7 +76,7 @@ The previous active Delete label had a 2.56 to 1 contrast ratio against its Fore
 
 ![Item name validation](Item-error.png)
 
-## Verification
+## Earlier interface tests
 
 The four launcher path checks and three package checks passed. Thirteen Qt tests passed at each of four scale factors (100%, 125%, 150% and 200%) on Linux using Python 3.12 and PySide6 6.9.3. Checks include the two setup routes, four home window sizes, synthetic local preview layout, live menu availability, legacy search terms and switching between Original and Custom maps. The item test applies a name change, checks undo and redo, saves, opens the file in another window and compares the name. The suite records unhandled Qt callback exceptions.
 
@@ -76,10 +98,10 @@ At the launcher's minimum size of 920 × 680 the Windows Tk test scanned 40 deli
 
 See the [Windows event field report](Event-tests.json) for all 66 node kinds and 10 templates. Separate tests exercised [event interactions](Events.json), a [201-node graph](Performance.json) and a [branched graph with 181 nodes and 240 wires](Graph.json). Rendering times are local measurements under concurrent load.
 
-## Review limits
+## Earlier review limits
 
 See the [Dutch practical test](Praktijktest.md) for tasks and review criteria.
 
-A complete 9/10 assessment is still pending. Native Windows display scaling, real map editing, export, travel, long sessions and first-time user testing remain open. No retail game files were used. The screenshots use the fonts available in the Wine test environment.
+The earlier interface review used no retail game files. A complete 9/10 assessment still needs native Windows display scaling, long sessions and first-time user testing. The screenshots use the fonts available in the Wine test environment.
 
-The reviewed ZIP SHA-256 is `dff4644c87c31516c9a2cb546a0288c4a5c19aa58ee701aa495de2936b8addf9`.
+The earlier interface ZIP SHA-256 was `dff4644c87c31516c9a2cb546a0288c4a5c19aa58ee701aa495de2936b8addf9`.

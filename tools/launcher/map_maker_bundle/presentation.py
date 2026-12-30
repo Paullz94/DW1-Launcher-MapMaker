@@ -15,6 +15,7 @@ def install(root):
                      "border-basic.png", "border-accent-hover.png", "Forest-LICENSE.txt"):
             shutil.copyfile(HERE / "island" / name, target / name)
     shutil.copyfile(HERE / "island_launcher.py", launcher / "island_launcher.py")
+    shutil.copyfile(HERE / "wine_paths.py", launcher / "wine_paths.py")
     app = launcher / "app.py"
     source = app.read_text(encoding="utf-8")
     changes = {

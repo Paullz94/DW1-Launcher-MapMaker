@@ -10,6 +10,22 @@ from verify_package import BundledModules
 
 
 class DiscLibrary(unittest.TestCase):
+    def test_all_original_workspaces(self):
+        from tools.map_editor.vanilla_workspace import VanillaWorkspace, build_catalog, parse_usa_registry
+        entries = build_catalog(root).entries
+        registry = dict(enumerate(parse_usa_registry((root / "SLUS_010.32").read_bytes())))
+        resolved = [entry.map_id for entry in entries if entry.status == "resolved"]
+        self.assertEqual(len(resolved), 241)
+        self.assertEqual(len(set(resolved)), len(resolved))
+        for map_id in resolved:
+            with self.subTest(map_id=map_id):
+                workspace = VanillaWorkspace(filesystem_root=root, projects_root=home / "projects",
+                                             map_id=map_id, catalog_entries=entries, registry_by_id=registry)
+                self.assertEqual(workspace.entry.map_id, map_id)
+                self.assertIn("day", workspace.time_backgrounds)
+                for background in workspace.time_backgrounds.values():
+                    self.assertGreater(min(background.size), 0)
+
     def wait_for(self, condition):
         until = time.monotonic() + 150
         while not condition():
@@ -62,6 +78,21 @@ class DiscLibrary(unittest.TestCase):
         destination = next(b for b in page.inspector_panel.findChildren(QAbstractButton)
                            if b.isVisible() and b.toolTip() == "Open destination map")
         self.assertTrue(destination.isEnabled())
+        targets = [box for box in page.inspector_panel.findChildren(QComboBox)
+                   if box.isVisible() and box.isEditable() and box.count() > 200]
+        self.assertEqual(len(targets), 1)
+        target = targets[0]
+        saved = target.currentText()
+        line = target.lineEdit()
+        line.setFocus()
+        line.selectAll()
+        QTest.keyClicks(line, "zzzzzz")
+        QTest.qWait(120)
+        self.assertFalse(destination.isEnabled())
+        QTest.keyClick(line, Qt.Key.Key_Escape)
+        QTest.qWait(120)
+        self.assertEqual(target.currentText(), saved)
+        self.assertTrue(destination.isEnabled())
         destination.click()
         self.open_editor(1)
 
@@ -90,7 +121,7 @@ if __name__ == "__main__":
         os.environ["DW1EXT_MAP_MAKER_HOME"] = folder
         from PySide6.QtCore import Qt
         from PySide6.QtTest import QTest
-        from PySide6.QtWidgets import QApplication, QAbstractButton, QWidget, QTextEdit, QPlainTextEdit
+        from PySide6.QtWidgets import QApplication, QAbstractButton, QComboBox, QWidget, QTextEdit, QPlainTextEdit
         from tools.map_editor.qt import theme
         from tools.map_editor.qt.application import MapMakerWindow
         app = QApplication([])

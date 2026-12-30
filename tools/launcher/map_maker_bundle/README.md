@@ -1,10 +1,10 @@
-# Studio R11 preview
+# Studio R15 preview
 
-The public Test 2 archive supplies the editor, runtime and launcher. This patch changes the presentation and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
+The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
 ## Build and verification
 
-Use Python 3.12 in a virtual environment. Download [Windows Test 2](https://github.com/Paullz94/DW1-Launcher-MapMaker/releases/download/v1.0-test.2/DW1-Paired-Test-2.zip) and run the following from the repository root. Choose a new output directory. The builder checks the published input SHA-256 before extraction and recalculates the paired editor identity after the UI changes. Only run verification on a trusted build because the tests import its modules.
+Use Python 3.12 in a virtual environment. Download [Windows Test 2](https://github.com/Paullz94/DW1-Launcher-MapMaker/releases/download/v1.0-test.2/DW1-Paired-Test-2.zip) and run the following from the repository root. Choose a new output directory. The builder checks the published input SHA-256 before extraction and recalculates the paired editor identity after the editor changes. Only run verification on a trusted build because the tests import its modules.
 
 ```powershell
 python -m pip install -r tools/launcher/map_maker_bundle/requirements.txt
@@ -19,7 +19,7 @@ python tools/launcher/map_maker_bundle/verify_navigation.py "../DW1-Island/Map M
 
 The published Test 2 archive omits 555 standard library files listed in its RuntimeKit manifest. The build downloads the [official CPython 3.14.10 Windows x64 embeddable distribution](https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip). To build offline, pass the path to this ZIP as the third argument to upgrade.py. The builder checks the archive SHA-256, each missing file and the complete 6,812-file runtime inventory. The original manifest, Python license and launcher's verification remain intact.
 
-For a separate private test, run `python tools/launcher/map_maker_bundle/verify_disc.py "../DW1-Island/Map Maker/DW1MapMaker.exe" "<path to the imported US filesystem>" -v`. The test uses a disposable editor home. It checks the original map list, search and keyboard selection, opens map 0, follows its fourth warp to map 1 and checks read-only conversation text on map 88.
+For a separate private test, run `python tools/launcher/map_maker_bundle/verify_disc.py "../DW1-Island/Map Maker/DW1MapMaker.exe" "<path to the imported US filesystem>" -v`. The test uses a disposable editor home. It opens each of the 241 original maps in a temporary workspace. It checks the original map list, search and keyboard selection, opens map 0, follows its fourth warp to map 1 and checks read-only conversation text on map 88.
 
 The launcher test needs Tk and a desktop. It runs with a temporary user folder. Windows tests scan 40 deliberately unreadable packages. Other hosts supply the same error rows in memory because the Windows build validates a platform-specific ZIP example.
 
@@ -38,3 +38,23 @@ The button surfaces come from [Forest dark by rdbende](https://github.com/rdbend
 ## Remaining checks
 
 Test on Windows 10 and 11 at 100%, 125% and 150% scaling. With your own supported US game, open an original map, create a custom room, set collisions, add a return exit and verify save, reopen, export and play. Test both directions of travel and reload the save. Observe a new user completing these tasks without coaching and check comfort over a long editing session.
+
+## Testing the map workflow
+
+With a disposable user profile and the imported US filesystem, run both navigation and vanilla-scripts using the same build. Keep all reports private.
+
+```powershell
+$Editor = "../DW1-Island/Map Maker/DW1MapMaker.exe"
+& $Editor --interaction-smoke navigation --root $Filesystem --report "$PWD/navigation-private.json"
+& $Editor --interaction-smoke vanilla-scripts --root $Filesystem --report "$PWD/scripts-private.json"
+```
+
+Set `$Filesystem` to the imported filesystem directory. Check the exit codes, the reported checks, task shutdown, and source integrity. For a live test use the normal disc import, since passing a filesystem alone does not register a disc for Play or package validation.
+
+For the paired compiler use Exterior, M (640 × 512), Plain with the default colour, and Amida Forest angled camera. Save a warp to an original map. Use the arrow to open that map inside the project, place an unlinked warp pointing back, then save. Return through the arrow, choose the free warp under Arrival and click Link. Verify both directions before exporting. Other presets remain available for editing. The unmodified export checks make the final decision about a saved project.
+
+The editor loads two runtime verification modules from the paired release during packaging. Both module fingerprints are pinned. The Wine 10 workaround for long paths uses the final handle's volume-relative and drive-qualified names and rejects inconsistent results. Only the editor test worker uses the alternative parent PID query. These fallbacks stay inactive on Windows.
+
+The private disc check loads every resolved map in a temporary project and inspects the dimensions of each available time-of-day background. It also checks that typing a nonexistent destination disables travel and Escape restores the saved selection.
+
+Under Wine, a new loopback connection can exist before the test game has accepted it. The editor test worker retries an empty ownership result for up to three seconds. Wrong or ambiguous owners are passed directly to the standard rejection logic. No commands are sent before ownership is verified.

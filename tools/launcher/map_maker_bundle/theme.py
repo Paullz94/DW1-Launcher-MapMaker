@@ -15,6 +15,11 @@ class SetupStyle(QObject):
             return False
         if obj.property("pairedSetup"):
             return False
+        if type(obj).__name__ == "MapExportDialog" and obj.isWindow():
+            obj.setProperty("pairedSetup", True)
+            height = min(420, obj.screen().availableGeometry().height() - 70)
+            obj.resize(obj.width(), max(obj.height(), height))
+            return False
         if type(obj).__name__ in ("NodeEditDialog", "EventTemplateDialog") and obj.isWindow():
             obj.setProperty("pairedSetup", True)
             obj.layout().setContentsMargins(18, 16, 18, 16)

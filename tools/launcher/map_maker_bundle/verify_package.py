@@ -29,6 +29,74 @@ class BundledModules:
 
 
 class ReleaseChecks(unittest.TestCase):
+    def test_wait_for_owned_socket(self):
+        from tools.map_editor.qt_test_room_session import wait_for_accept
+        from unittest.mock import Mock, patch
+        client, server = ("127.0.0.1", 1), ("127.0.0.1", 2)
+        lookup = Mock(side_effect=[[], [12]])
+        snapshot = Mock(return_value=b"later")
+        with patch("time.sleep"):
+            owners = wait_for_accept(lookup, snapshot, b"pending", client, server)
+        self.assertEqual(owners, [12])
+        lookup.assert_called_with(b"later", client, server)
+        for actual in ([35], [35, 12], [0], []):
+            snapshot.reset_mock()
+            self.assertEqual(wait_for_accept(lambda *_: actual, snapshot, b"", client, server,
+                                             timeout=0 if not actual else 1), actual)
+            snapshot.assert_not_called()
+        with self.assertRaises(PermissionError):
+            wait_for_accept(Mock(side_effect=PermissionError), snapshot, b"", client, server)
+
+    def test_worker_resolution(self):
+        from tools.launcher.wine_paths import retry_long_path
+        seen = []
+
+        def resolve(path):
+            seen.append(path)
+            if path == "denied":
+                raise PermissionError("denied")
+            return "canonical"
+
+        self.assertEqual(retry_long_path(resolve, "file"), "canonical")
+        with self.assertRaises(PermissionError):
+            retry_long_path(resolve, "denied")
+        self.assertEqual(seen, ["file", "denied"])
+
+    def test_paired_runtime(self):
+        from tools.launcher.release_identity import APPROVED_COMPONENT_TREE_SHA256
+        from tools.launcher.runtime_kit import inspect_runtime_kit
+        from tools.launcher.runtime_source_patch_contract import validate_runtime_source_patches
+        kit = inspect_runtime_kit(editor.parents[1] / "RuntimeKit")
+        self.assertEqual(kit.component_sha256, APPROVED_COMPONENT_TREE_SHA256)
+        with self.assertRaises(ValueError):
+            validate_runtime_source_patches(kit.framework_root, {"patches": []})
+
+    def test_launcher_guidance(self):
+        import json
+        from types import SimpleNamespace
+        from tools.map_editor.qt import new_map_wizard as wizard
+        from tools.map_editor.map_size_capabilities import reviewed_new_map_capabilities
+        from tools.map_editor.new_map_wizard_plan import MapSizeChoice
+        from tools.map_editor.test_room_portable_support import MANIFEST
+        manifest = json.loads((editor.parent / "_internal" / MANIFEST).read_text(encoding="utf-8"))
+        identity = json.dumps(manifest["compiler_identity"], sort_keys=True, separators=(",", ":"))
+        digest = hashlib.sha256(identity.encode()).hexdigest()
+        supported = [c for c in reviewed_new_map_capabilities() if c.implementation_sha256 == digest]
+        self.assertEqual(len(supported), 1)
+        cap = supported[0]
+        self.assertEqual((cap.width_px, cap.height_px, cap.template_map_id), (640, 512, 51))
+        choice = MapSizeChoice(cap.template_map_id, cap.width_px, cap.height_px, cap.map_sha256,
+                               cap.tfs_sha256, source_executable_sha256=cap.executable_sha256)
+        plan = SimpleNamespace(ground_style=wizard.DEFAULT_PLAIN_GROUND_STYLE, size=choice,
+                               implementation_sha256=digest, creation_profile=cap.creation_profile,
+                               background_mode="blank_generated")
+        self.assertIn("return warp", wizard.launcher_hint(plan))
+        plan.implementation_sha256 = "0" * 64
+        self.assertIn("Editable project only", wizard.launcher_hint(plan))
+        plan.implementation_sha256 = digest
+        plan.ground_style = "other"
+        self.assertIn("Editable project only", wizard.launcher_hint(plan))
+
     def test_animation_catalogue(self):
         from tools.map_editor.qt.event_field_interaction_proof import proof, compile_synthetic
         from tools.map_editor.event_logic_compiler import compile_event_logic_fragment, EventLogicCompileUnavailable

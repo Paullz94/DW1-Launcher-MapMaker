@@ -4,5 +4,5 @@ Bridge SHA-256 7e4901bf7228ae1573358384ab9d2ff2997f7fc7198e07d74eae7c8b324e545a
 New button files ['border-accent-hover.png', 'border-basic.png', 'rect-accent-hover.png', 'rect-accent.png', 'rect-basic.png', 'rect-hover.png']
 Changed files ['00 - START HIER.txt', 'Map Maker/DW1MapMaker.exe', 'Map Maker/README.txt', 'Map Maker/application-version.tsv', 'README.txt', '_internal/tools/launcher/app.py', '_internal/tools/launcher/paired_editor.py']
 No removed files True
-new 570 non button/runtime ['_internal/tools/launcher/island_launcher.py']
+new 571 non button/runtime ['_internal/tools/launcher/island_launcher.py', '_internal/tools/launcher/wine_paths.py']
 verified 6812

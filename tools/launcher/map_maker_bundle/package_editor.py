@@ -1,4 +1,5 @@
-"""Repackage presentation modules and synthetic event test of the pinned, unsigned PyInstaller build."""
+"""Repackage the pinned editor with fixes and the paired release's runtime validators."""
+from hashlib import sha256
 import marshal
 from pathlib import Path
 import struct
@@ -7,6 +8,10 @@ from PyInstaller.archive.readers import CArchiveReader
 from PyInstaller.archive.writers import CArchiveWriter as Archive
 
 HERE = Path(__file__).parent
+RUNTIME_MODULES = {
+    "release_identity": "379a48ddc7d5ecd4f69f4b107876f5094275f8591ab18c8563e0f5bda631fb1a",
+    "runtime_source_patch_contract": "653ddad7e677de885f000669dcb1a2c6449c11093bff7c782b392eb9e3360227",
+}
 
 
 def rebuild(exe, *, test2=False):
@@ -21,14 +26,34 @@ def rebuild(exe, *, test2=False):
     index = struct.unpack_from('!i', data, 8)[0]
     del data[index:]
     entries = dict(pyz.toc)
+    if test2:
+        # Test 2 froze an older SDK validator into the editor than it shipped
+        # in Resources. Use the same reviewed code as the paired launcher.
+        for name, digest in RUNTIME_MODULES.items():
+            path = "tools/launcher/" + name + ".py"
+            source = (exe.parents[1] / "Resources" / path).read_bytes()
+            module = "tools.launcher." + name
+            if module not in entries or sha256(source).hexdigest() != digest:
+                raise ValueError(f"Unexpected Test 2 runtime module {name}")
+            block = zlib.compress(marshal.dumps(compile(source, path, "exec")), 9)
+            entries[module] = (0, len(data), len(block))
+            data.extend(block)
+        module = "tools.launcher.wine_paths"
+        code = compile((HERE / "wine_paths.py").read_bytes(), "tools/launcher/wine_paths.py", "exec")
+        block = zlib.compress(marshal.dumps(code), 9)
+        entries[module] = (0, len(data), len(block))
+        data.extend(block)
     modules = ["theme", "home", "specialist_presentation", "commands"]
     if test2:
-        modules.extend(("map_browser_shell", "gallery"))
+        modules.extend(("map_browser_shell", "gallery", "qt_test_room_session", "warp_inspector",
+                        "vanilla_asset_comparison", "navigation_interaction_proof",
+                        "vanilla_script_interaction_proof", "new_map_wizard", "project_sharing"))
     else:
         modules.append("event_field_interaction_proof")
     for name in modules:
-        module = 'tools.map_editor.qt.' + name
-        base = "tools.map_editor.qt.base_" + name
+        prefix = "tools.map_editor." if name == "qt_test_room_session" else "tools.map_editor.qt."
+        module = prefix + name
+        base = prefix + "base_" + name
         if test2 and name in ("theme", "home"):
             if base not in entries:
                 raise ValueError(f"Missing original {name} module")

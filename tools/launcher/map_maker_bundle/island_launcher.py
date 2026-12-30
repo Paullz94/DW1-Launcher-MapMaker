@@ -4,6 +4,9 @@ import tkinter as tk
 from tkinter import ttk
 
 from . import ui_style as base
+from .wine_paths import enable_wine_paths
+
+enable_wine_paths()
 
 ART = Path(__file__).parent / "island"
 COLORS = base.COLORS
