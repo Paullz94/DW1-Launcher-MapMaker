@@ -9,12 +9,22 @@ from .base_home import *
 class LibraryGuide(QObject):
     """Update guidance after the original page has checked the disc and task state."""
 
+    def sync_previews(self, *_):
+        page = self.parent()
+        original = page.vanilla_card.art
+        custom = page.expansion_card.art
+        pending = page.art_tasks.busy and original.isHidden()
+        height = original.height()
+        page.preview_pending.setFixedHeight(height)
+        page.preview_pending.setVisible(pending)
+        page.room_guide.setFixedHeight(height)
+        page.room_guide.setVisible((pending or not original.isHidden()) and custom.isHidden())
+
     def eventFilter(self, content, event):
         page = self.parent()
         if content in (page.vanilla_card.art, page.expansion_card.art) and event.type() in (
                 QEvent.Type.ShowToParent, QEvent.Type.HideToParent, QEvent.Type.Resize):
-            page.room_guide.setFixedHeight(page.vanilla_card.art.height())
-            page.room_guide.setVisible(not page.vanilla_card.art.isHidden() and page.expansion_card.art.isHidden())
+            self.sync_previews()
         if event.type() == QEvent.Type.Resize and content is page:
             compact = event.size().height() < 660
             if compact != getattr(self, "compact", None):
@@ -166,8 +176,16 @@ def build_home(page, *, recent_store=None):
     page.connect_game_button.setMinimumHeight(40)
     page.connect_game_button.show()
     page.library_guide = LibraryGuide(page)
+    page.preview_pending = QLabel("Loading map preview…")
+    page.preview_pending.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    page.preview_pending.setObjectName("muted")
+    page.preview_pending.hide()
+    page.vanilla_card.layout().insertWidget(1, page.preview_pending)
     page.room_guide = room_guide()
     page.expansion_card.layout().insertWidget(1, page.room_guide)
+    page.art_tasks.busy_changed.connect(page.library_guide.sync_previews)
+    page.art_tasks.drained.connect(page.library_guide.sync_previews)
+    page.library_guide.sync_previews()
     for card in (page.vanilla_card, page.expansion_card):
         card.art.installEventFilter(page.library_guide)
     content.installEventFilter(page.library_guide)

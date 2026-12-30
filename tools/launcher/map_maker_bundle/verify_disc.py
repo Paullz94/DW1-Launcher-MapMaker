@@ -17,6 +17,11 @@ class DiscLibrary(unittest.TestCase):
         resolved = [entry.map_id for entry in entries if entry.status == "resolved"]
         self.assertEqual(len(resolved), 241)
         self.assertEqual(len(set(resolved)), len(resolved))
+        from collections import Counter
+        entry_status, actor_status = Counter(), Counter()
+        # The retail US data has repeated IDs at distinct offsets. Reading
+        # remains supported. Editing an ambiguous section must stay blocked.
+        duplicates = {3: 6, 53: 81, 106: 81}
         for map_id in resolved:
             with self.subTest(map_id=map_id):
                 workspace = VanillaWorkspace(filesystem_root=root, projects_root=home / "projects",
@@ -25,6 +30,53 @@ class DiscLibrary(unittest.TestCase):
                 self.assertIn("day", workspace.time_backgrounds)
                 for background in workspace.time_backgrounds.values():
                     self.assertGreater(min(background.size), 0)
+
+                self.assertIsNone(workspace.override_source_error)
+                if map_id in duplicates:
+                    self.assertEqual(workspace.script_source_error,
+                                     f"duplicate script section {duplicates[map_id]}")
+                    self.assertIsNone(workspace.script_project)
+                else:
+                    self.assertIsNone(workspace.script_source_error)
+                entry = workspace.original_map_entry()
+                self.assertFalse(entry.issues)
+                entry_status[entry.status] += 1
+                for index in range(len(workspace.map_file.elements.digimon)):
+                    view = workspace.original_interaction(index)
+                    self.assertFalse(view.issues)
+                    actor_status[view.status] += 1
+        self.assertEqual(entry_status, {"decoded": 236, "not_assigned": 5})
+        self.assertEqual(actor_status, {"decoded": 846, "not_assigned": 143})
+
+    def test_original_compiler_and_exits(self):
+        from collections import Counter
+        from tools.map_editor.vanilla_workspace import build_catalog, parse_usa_registry
+        from tools.map_editor.map_binary import parse_map_file
+        from tools.map_editor.vanilla_map_edit_project import (
+            compile_vanilla_map_edit_project, new_vanilla_map_edit_project,
+        )
+        from tools.map_editor.warps import classify_warps
+
+        entries = [e for e in build_catalog(root).entries if e.status == "resolved"]
+        ids = {e.map_id for e in entries}
+        registry = dict(enumerate(parse_usa_registry((root / "SLUS_010.32").read_bytes())))
+        counts = Counter()
+        for entry in entries:
+            with self.subTest(map_id=entry.map_id):
+                payload = (root / entry.map_path).read_bytes()
+                record = registry[entry.map_id].record
+                elements = parse_map_file(payload, record).elements
+                project = new_vanilla_map_edit_project(
+                    source_map_id=entry.map_id, source_filename=entry.filename, source_map_payload=payload)
+                result = compile_vanilla_map_edit_project(payload, record, project)
+                self.assertFalse(result.changed_offsets)
+                self.assertTrue(result.data == payload, "Recompiled map differs from its unedited source.")
+                for warp in classify_warps(elements):
+                    counts[warp.kind] += 1
+                    if warp.kind == "direct":
+                        self.assertIn(warp.target_map_id, ids)
+                        self.assertIn(warp.target_spawn_id, range(10))
+        self.assertEqual(counts, {"direct": 446, "spawn_only": 297, "special_or_scripted": 12})
 
     def wait_for(self, condition):
         until = time.monotonic() + 150

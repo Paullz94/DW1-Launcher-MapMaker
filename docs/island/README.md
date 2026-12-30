@@ -1,3 +1,15 @@
+# Studio R28
+
+The editor now checks whether a launcher rebuild invalidated its previous test build. With verified ownership, the same engine installation and a complete inventory, it preserves the old build before preparing a new one. The first run can take several minutes. The test session's temporary memory card and its backup can be recreated. The preserved build is separate from those saves.
+
+Recent maps stay in place during preview loading. The enemy inspector explains how to unlock statistics and drops. Visual Composer reports unreadable map metadata when choosing where to save. On Wine the path support is active during exit checks as well as export.
+
+The [Dutch private test summary](R28-Testverslag.md) covers 27 packaged scenarios and 292 checks across R16 through R28, including creation, camera changes, foreground editing and map removal. Windows binaries ran under Wine. The final package also passed four private disc checks, including byte-identical compilation of all 241 original maps without edits. The complete package does not include user game data, saves, screenshots of original maps or personal projects.
+
+Use the [build and verification instructions](../../tools/launcher/map_maker_bundle/README.md) with the public Test 2 archive. The R28 Windows ZIP SHA-256 is `3193a5e45e878b8ee71892d056da614bb8c0a6e943cb05800c7d6473054c14c1`.
+
+---
+
 # Studio R15
 
 Use the [build instructions](../../tools/launcher/map_maker_bundle/README.md) to create the paired preview. The public Test 2 download remains unchanged.

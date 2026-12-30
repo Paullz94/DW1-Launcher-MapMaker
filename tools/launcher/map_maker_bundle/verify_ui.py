@@ -91,6 +91,43 @@ class InterfaceChecks(unittest.TestCase):
             self.assertLess(card.art.geometry().bottom(), card.button.y())
             self.assertTrue(card.rect().contains(card.button.geometry()))
 
+    def test_preview_keeps_recent_maps_still(self):
+        from threading import Event
+        from PySide6.QtGui import QPixmap
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+
+        self.window.resize(1600, 976)
+        page = self.page
+        gate = Event()
+        self.addCleanup(gate.set)
+        pixmap = QPixmap(640, 512)
+        pixmap.fill(Qt.GlobalColor.darkGreen)
+
+        def loaded(_):
+            for card in (page.vanilla_card, page.expansion_card):
+                card.art.environment = pixmap
+                card.art.show()
+
+        page.art_tasks.submit(lambda token: gate.wait(5), loaded, self.fail)
+        QTest.qWait(70)
+        self.assertTrue(page.preview_pending.isVisible())
+        self.assertTrue(page.room_guide.isVisible())
+        positions = (page.recent_panel.y(), page.vanilla_button.y(), page.open_button.y())
+        gate.set()
+        for _ in range(100):
+            QTest.qWait(15)
+            if not page.art_tasks.busy:
+                break
+        QTest.qWait(50)
+        self.assertTrue(page.vanilla_card.art.isVisible())
+        self.assertFalse(page.preview_pending.isVisible())
+        self.assertFalse(page.room_guide.isVisible())
+        self.assertEqual(positions[0], page.recent_panel.y())
+        # Allow device-pixel rounding within the upper cards.
+        for previous, button in zip(positions[1:], (page.vanilla_button, page.open_button)):
+            self.assertLessEqual(abs(previous - button.y()), 1)
+
     def test_command_search(self):
         from PySide6.QtCore import Qt
         from PySide6.QtTest import QTest

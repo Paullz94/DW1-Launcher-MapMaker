@@ -2,6 +2,10 @@
 from PySide6.QtCore import Qt
 from .base_map_browser_shell import *
 from . import base_map_browser_shell as original
+from tools.launcher.wine_paths import enable_wine_paths
+
+# Exit checks also stage packages before the export dialog is opened.
+enable_wine_paths()
 
 _MISSING_US = "missing USA executable:"
 _LOAD_ERROR = "Map list could not be loaded. Check your game files and try Refresh."

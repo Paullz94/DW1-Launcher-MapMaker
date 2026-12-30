@@ -38,20 +38,25 @@ def rebuild(exe, *, test2=False):
             block = zlib.compress(marshal.dumps(compile(source, path, "exec")), 9)
             entries[module] = (0, len(data), len(block))
             data.extend(block)
-        module = "tools.launcher.wine_paths"
-        code = compile((HERE / "wine_paths.py").read_bytes(), "tools/launcher/wine_paths.py", "exec")
-        block = zlib.compress(marshal.dumps(code), 9)
-        entries[module] = (0, len(data), len(block))
-        data.extend(block)
+        for module in ("tools.launcher.wine_paths", "tools.map_editor.workbench_recovery"):
+            path = module.replace(".", "/") + ".py"
+            code = compile((HERE / Path(path).name).read_bytes(), path, "exec")
+            block = zlib.compress(marshal.dumps(code), 9)
+            entries[module] = (0, len(data), len(block))
+            data.extend(block)
     modules = ["theme", "home", "specialist_presentation", "commands"]
     if test2:
         modules.extend(("map_browser_shell", "gallery", "qt_test_room_session", "warp_inspector",
                         "vanilla_asset_comparison", "navigation_interaction_proof",
-                        "vanilla_script_interaction_proof", "new_map_wizard", "project_sharing"))
+                        "vanilla_script_interaction_proof", "application_interaction_proof",
+                        "new_map_wizard", "project_sharing", "npc_spawn_inspector",
+                        "npc_spawn_interaction_proof", "standalone_visual_proof",
+                        "foreground_wizard_interaction_proof", "interaction_proof_support",
+                        "visual_composer_session"))
     else:
         modules.append("event_field_interaction_proof")
     for name in modules:
-        prefix = "tools.map_editor." if name == "qt_test_room_session" else "tools.map_editor.qt."
+        prefix = "tools.map_editor." if name in ("qt_test_room_session", "visual_composer_session") else "tools.map_editor.qt."
         module = prefix + name
         base = prefix + "base_" + name
         if test2 and name in ("theme", "home"):

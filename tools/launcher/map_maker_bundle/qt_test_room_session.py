@@ -57,6 +57,12 @@ def wait_for_accept(read_owners, snapshot, raw, local_endpoint, peer_endpoint, *
 
 
 def main(argv=None):
+    from .workbench_recovery import handle_launcher_rebuilds
+    with handle_launcher_rebuilds():
+        return _run_session(argv)
+
+
+def _run_session(argv):
     if sys.platform == "win32":
         import ctypes
         if hasattr(ctypes.windll.ntdll, "wine_get_version"):

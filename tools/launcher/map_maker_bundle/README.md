@@ -1,4 +1,4 @@
-# Studio R15 preview
+# Studio R28 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -11,6 +11,7 @@ python -m pip install -r tools/launcher/map_maker_bundle/requirements.txt
 python -m unittest discover -s tests/launcher -v
 python tools/launcher/map_maker_bundle/upgrade.py DW1-Paired-Test-2.zip ../DW1-Island
 python -I tools/launcher/map_maker_bundle/verify_package.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
+python tools/launcher/map_maker_bundle/verify_recovery.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python -I -B tools/launcher/map_maker_bundle/verify_launcher.py ../DW1-Island -v
 python tools/launcher/map_maker_bundle/verify_ui.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python tools/launcher/map_maker_bundle/verify_navigation.py "../DW1-Island/Map Maker/DW1MapMaker.exe" navigation.json --cycles 60
@@ -24,6 +25,22 @@ For a separate private test, run `python tools/launcher/map_maker_bundle/verify_
 The launcher test needs Tk and a desktop. It runs with a temporary user folder. Windows tests scan 40 deliberately unreadable packages. Other hosts supply the same error rows in memory because the Windows build validates a platform-specific ZIP example.
 
 The older build.py path requires the private December 15 archive. Use upgrade.py for the public distribution. Output ZIP timestamps may vary.
+
+## Private Windows checks
+
+To run the 27 interactive scenarios, choose a new output directory outside the installation and game files. Run one editor at a time. Reports can include local paths and game screenshots. Keep them private.
+
+```powershell
+python tools/launcher/map_maker_bundle/verify_interactions.py "../DW1-Island/Map Maker/DW1MapMaker.exe" "../LocalQA" --root "<imported US filesystem>" --cue "<private US cue file>"
+```
+
+Append `--only application camera-assets` to limit the run to specific scenarios. The tool checks both the exit code and the JSON result. It stops on timeout or changes to the native Windows source directory. Wine accepts Windows input paths and a host output directory with `--wine wine64`. Under Wine the individual diagnostics check their sources and the runner checks the reported result. The application scenario verifies that the wizard, saved room and reopened document agree even when an installed mod reserves ID 256.
+
+## Play after building a launcher mod
+
+The launcher can regenerate compiler inputs while the game installation stays the same. During a normal Play preparation the editor checks whether its previous build still uses those inputs. If the bootstrap is unchanged but the source fingerprint has changed, it verifies the old build inventory, editor home, both published builds and their private copies. It checks free space, takes the workspace locks and preserves the previous build in a sibling folder named `.previous-play-<fingerprint prefix>` under the runtime directory. The regular compiler then starts with a new workspace. This can take several minutes. The old build remains on disk even if the new build is cancelled.
+
+Existing backups are never overwritten. If a folder for the same fingerprint already exists, close both applications and move that backup to another safe location before retrying. Do not move the active workbench, test session, memory cards or projects. An incomplete build, changed engine, unexpected file, or failed file check needs separate review. The editor does not reuse an obsolete build or alter the launcher's manifest.
 
 ## Design and controls
 
@@ -58,3 +75,15 @@ The editor loads two runtime verification modules from the paired release during
 The private disc check loads every resolved map in a temporary project and inspects the dimensions of each available time-of-day background. It also checks that typing a nonexistent destination disables travel and Escape restores the saved selection.
 
 Under Wine, a new loopback connection can exist before the test game has accepted it. The editor test worker retries an empty ownership result for up to three seconds. Wrong or ambiguous owners are passed directly to the standard rejection logic. No commands are sent before ownership is verified.
+
+## Editing checks in R28
+
+The home screen shows a loading message and the shortcut guide in the preview slots. The recent list stays in place when artwork arrives. The UI test exercises this transition with a delayed task at each scale factor.
+
+For an enemy or boss, select starting settings in the inspector first. The information control then opens statistics and drops. The tooltip and accessible description follow the selected variant. The spawn diagnostic chooses initial settings before exercising the real modal editor, checking undo and redo, moving the group and reopening the project. Timed population rules are still authoring previews under the paired compiler.
+
+A standalone visual project can be inside an expansion room. If the editor finds unreadable owning metadata, Save As now reports which room needs attention and leaves the draft and existing file alone. The Windows Composer diagnostic opens a saved single-cell grid because the packaged application hides the technical resize controls. It checks placement, export, rereading the background, composite import, undo, redo, reopening and refusal of a stale save. The unfrozen diagnostic still exercises the developer grid controls.
+
+The wizard diagnostic uses a selectable low camera and reads the actual source filename in Review. It checks the source digest, normalized pixels including alpha, saved image digest, full-canvas clearance cells, retained view, camera fit and the compiled spawn and collision data. Use Layers > Artwork to show or hide a map layer. The timed UI checks for the foreground and weather allow extra time on Wine. This does not change application timeouts.
+
+The private disc checks compile all 241 originals with no edits and require identical bytes. They check every direct destination against the resolved catalog and inspect the map entry and every actor script in read-only mode. On this US disc, map 3 contains duplicate section 6 and maps 53 and 106 contain duplicate section 81. These point to different offsets. Their original interaction views are available, while their ambiguous dialogue projects remain protected against writes.

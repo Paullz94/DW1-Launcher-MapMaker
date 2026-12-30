@@ -29,6 +29,38 @@ class BundledModules:
 
 
 class ReleaseChecks(unittest.TestCase):
+    def test_composer_invalid_parent_room(self):
+        from tools.map_editor.visual_composer_session import VisualComposerFileSession
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            room = root / "room.json"
+            target = root / "art" / "scene.json"
+            target.parent.mkdir()
+            for data in (b"{}", b'{"name":"unrelated document"}'):
+                room.write_bytes(data)
+                with self.assertRaisesRegex(ValueError, "room.json"):
+                    VisualComposerFileSession.destination(target)
+                self.assertEqual(room.read_bytes(), data)
+                self.assertFalse(target.exists())
+
+    def test_composer_failed_save_as_keeps_draft(self):
+        from tools.map_editor.qt.visual_composer import VisualComposerController, VisualComposerFileSession
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            room = root / "room.json"
+            room.write_bytes(b"{}")
+            target = root / "scene.json"
+            from tools.map_editor.visual_composer_session import visual_payload
+            original = visual_payload(VisualComposerController().project)
+            target.write_bytes(original)
+            controller = VisualComposerController()
+            controller.properties("test_draft", "Dirty draft", 1, 1, "preserve_exact")
+            with self.assertRaisesRegex(ValueError, "room.json"):
+                controller.save(VisualComposerFileSession.destination(target, replace_existing=True))
+            self.assertEqual(controller.project.display_name, "Dirty draft")
+            self.assertEqual(target.read_bytes(), original)
+            self.assertEqual(room.read_bytes(), b"{}")
+
     def test_wait_for_owned_socket(self):
         from tools.map_editor.qt_test_room_session import wait_for_accept
         from unittest.mock import Mock, patch
