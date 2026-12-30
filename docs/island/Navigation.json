@@ -1,0 +1,384 @@
+{
+  "scope": "Repeated navigation without game files, 880 × 675 logical pixels",
+  "switches": 840,
+  "command_searches": 840,
+  "samples_ms": "Time until workspace changed, sampled every 16 ms. Excludes later background work.",
+  "median_ms": {
+    "Map connections": 47.7,
+    "Characters and events": 22.5,
+    "Map behaviour and audio": 92.7,
+    "Camera and light": 44.8,
+    "Map data": 42.7,
+    "Object details": 62.2,
+    "Check a map": 45.0,
+    "Items": 230.6,
+    "Character projects": 117.6,
+    "World projects": 81.9,
+    "Map pictures": 70.2,
+    "Textures": 72.1,
+    "Game scripts": 63.7,
+    "Compare map pictures": 51.9
+  },
+  "measurements": [
+    {
+      "cycle": 1,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105044
+    },
+    {
+      "cycle": 2,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105344
+    },
+    {
+      "cycle": 3,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105404
+    },
+    {
+      "cycle": 4,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105484
+    },
+    {
+      "cycle": 5,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105548
+    },
+    {
+      "cycle": 6,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105628
+    },
+    {
+      "cycle": 7,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105656
+    },
+    {
+      "cycle": 8,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105684
+    },
+    {
+      "cycle": 9,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105744
+    },
+    {
+      "cycle": 10,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105804
+    },
+    {
+      "cycle": 11,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105828
+    },
+    {
+      "cycle": 12,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105880
+    },
+    {
+      "cycle": 13,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105916
+    },
+    {
+      "cycle": 14,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105960
+    },
+    {
+      "cycle": 15,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 105992
+    },
+    {
+      "cycle": 16,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106012
+    },
+    {
+      "cycle": 17,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106052
+    },
+    {
+      "cycle": 18,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106080
+    },
+    {
+      "cycle": 19,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106116
+    },
+    {
+      "cycle": 20,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106152
+    },
+    {
+      "cycle": 21,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106196
+    },
+    {
+      "cycle": 22,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106224
+    },
+    {
+      "cycle": 23,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106256
+    },
+    {
+      "cycle": 24,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106284
+    },
+    {
+      "cycle": 25,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106312
+    },
+    {
+      "cycle": 26,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106352
+    },
+    {
+      "cycle": 27,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106392
+    },
+    {
+      "cycle": 28,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106424
+    },
+    {
+      "cycle": 29,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106452
+    },
+    {
+      "cycle": 30,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106488
+    },
+    {
+      "cycle": 31,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106508
+    },
+    {
+      "cycle": 32,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106536
+    },
+    {
+      "cycle": 33,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106548
+    },
+    {
+      "cycle": 34,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106588
+    },
+    {
+      "cycle": 35,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106616
+    },
+    {
+      "cycle": 36,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106644
+    },
+    {
+      "cycle": 37,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106684
+    },
+    {
+      "cycle": 38,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106712
+    },
+    {
+      "cycle": 39,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106740
+    },
+    {
+      "cycle": 40,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106776
+    },
+    {
+      "cycle": 41,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106808
+    },
+    {
+      "cycle": 42,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106832
+    },
+    {
+      "cycle": 43,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106860
+    },
+    {
+      "cycle": 44,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106880
+    },
+    {
+      "cycle": 45,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106904
+    },
+    {
+      "cycle": 46,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106920
+    },
+    {
+      "cycle": 47,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106944
+    },
+    {
+      "cycle": 48,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106972
+    },
+    {
+      "cycle": 49,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 106992
+    },
+    {
+      "cycle": 50,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 107008
+    },
+    {
+      "cycle": 51,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 107028
+    },
+    {
+      "cycle": 52,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 107068
+    },
+    {
+      "cycle": 53,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 107096
+    },
+    {
+      "cycle": 54,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 107128
+    },
+    {
+      "cycle": 55,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 107152
+    },
+    {
+      "cycle": 56,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 107176
+    },
+    {
+      "cycle": 57,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 107204
+    },
+    {
+      "cycle": 58,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 107228
+    },
+    {
+      "cycle": 59,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 107260
+    },
+    {
+      "cycle": 60,
+      "widgets": 257,
+      "pages": 4,
+      "rss_kib": 107280
+    }
+  ]
+}

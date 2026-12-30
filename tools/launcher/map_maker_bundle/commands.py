@@ -10,13 +10,20 @@ ALIASES = {
     "editable map": "export dw1map project",
     "playable mod for launcher": "export dw1mod play",
     "items": "custom items equipment consumable",
-    "character projects": "population",
+    "character projects": "npc population",
+    "map pictures": "art browser",
+    "textures": "tim browser",
+    "compare map pictures": "map reference viewer",
+    "game scripts": "script bindings catalog",
+    "check a map": "room readiness validation",
+    "camera and light": "lighting",
+    "map data": "advanced content",
+    "object details": "room objects item computer foreground",
     "world projects": "island manager",
-    "original maps": "vanilla maps",
     "new map": "create room custom expansion",
-    "map connections": "link exits warp travel entrance",
-    "characters and events": "npc dialogue scripts",
-    "map behaviour and audio": "behavior music sound",
+    "map connections": "link exits warps travel entrance",
+    "characters and events": "npcs dialogue scripts interaction flows",
+    "map behaviour and audio": "room behavior music sound",
     "autosave": "backup automatic save",
 }
 
@@ -163,8 +170,16 @@ def install(window):
     if hasattr(window, "find_command"):
         return
     menu = window.studio.tools
+    for route, _, route_action in window.studio.gallery_buttons:
+        if route in ("vanilla", "expansion"):
+            route_action.setIconText("Original" if route == "vanilla" else "Custom")
+            route_action.setToolTip("Original maps (Vanilla)" if route == "vanilla" else "Custom maps (Expansion)")
     action = window.find_command = QAction("Find a command…", window)
     action.setShortcut("Ctrl+K")
+    action.setIconText("Find…")
+    action.setToolTip("Find a command (Ctrl+K)")
     window.addAction(action)
+    # The native toolbar owns its layout, overflow handling and controls.
+    window.studio.header.addAction(action)
     menu.insertAction(menu.actions()[0], action)
     action.triggered.connect(lambda: search(window))

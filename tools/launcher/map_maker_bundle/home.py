@@ -51,17 +51,21 @@ def reference_panel(page):
             grid.addWidget(label, row, col)
     # Qt handles both mouse and keyboard activation of the link. Look up the
     # actual menu action on demand so the same availability rules apply.
-    link = page.item_link = QLabel(
-        '<a href="items" style="color:#83dfb1">Create custom items</a> · No game files needed.')
-    link.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
-    link.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-    link.setAccessibleName("Create custom items without game files")
-    link.setToolTip("Tools → Items")
+    link = page.item_link = item_link()
     link.linkActivated.connect(lambda _: open_items(page))
     grid.addWidget(link, 2, 0, 1, 4)
     grid.setColumnStretch(1, 2)
     grid.setColumnStretch(3, 1)
     return panel
+
+
+def item_link():
+    link = QLabel('<a href="items" style="color:#83dfb1">Create custom items</a> · No game files needed.')
+    link.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+    link.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+    link.setAccessibleName("Create custom items without game files")
+    link.setToolTip("Tools → Items")
+    return link
 
 
 def open_items(page):

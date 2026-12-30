@@ -26,12 +26,17 @@ def install(root):
         elif has_mods:
             self.mod_detail_panel.grid_remove()
             self.mod_list_panel.grid_configure(columnspan=2, padx=0)""",
-        "Clear your search to see all mods.": "Press Esc in the search field or click Clear to see all mods.",
+        "Clear your search to see all mods.": "Press Esc or click Clear to see all mods.",
+        "        has_visible_rows = bool(self.mod_tree.get_children())": """        count = len(self.mod_tree.get_children())
+        total = len(self.snapshot.inventory)
+        label = f"Mod  ({count} of {total})" if terms else f"Mod  ({total})"
+        self.mod_tree.heading("name", text=label)
+        has_visible_rows = count > 0""",
         "from .ui_style import COLORS": "from .island_launcher import profile_hint, COLORS",
         "        self._build_ui()": "        self._build_ui()\n        from .island_launcher import finish\n        finish(self)",
         "Choose your Digimon World disc image.": "Select your US Digimon World disc image (.cue).",
         "The Map Editor can stay open.": "Map Maker can stay open.",
-        "Click a mod to see what it adds.": "Use the arrow keys to browse the list. In a custom profile, click On or Off to change a mod’s state.",
+        "Click a mod to see what it adds.": "Search by name, author or version. Press Enter to select a result and Esc to clear the search.",
         '        self.detail_text.insert("end", body, ("body",))': """        self.detail_text.insert("end", profile_hint(self, entry) + "\\n", ("guide",))
         self.detail_text.insert("end", body, ("body",))""",
         '                iid=str(entry.path),\n                values=(': '                iid=str(entry.path),\n                tags=("enabled",) if package_enabled else (),\n                values=(',

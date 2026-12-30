@@ -22,7 +22,9 @@ def rebuild(exe, *, test2=False):
     del data[index:]
     entries = dict(pyz.toc)
     modules = ["theme", "home", "specialist_presentation", "commands"]
-    if not test2:
+    if test2:
+        modules.append("map_browser_shell")
+    else:
         modules.append("event_field_interaction_proof")
     for name in modules:
         module = 'tools.map_editor.qt.' + name

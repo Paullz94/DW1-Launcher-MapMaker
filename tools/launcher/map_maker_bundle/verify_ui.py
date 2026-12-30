@@ -81,7 +81,10 @@ class InterfaceChecks(unittest.TestCase):
         search.show()
         self.app.processEvents()
         for term, expected in (("cuE", "Game files"), ("npc", "Characters and events"),
-                               ("exit", "Map connections"), ("ctrl+o", "Open or import")):
+                               ("exit", "Map connections"), ("ctrl+o", "Open or import"),
+                               ("TIM browser", "Textures"), ("npc population", "Character projects"),
+                               ("room readiness", "Check a map"), ("script bindings", "Game scripts"),
+                               ("interaction flows", "Characters and events")):
             search.query.setText(term)
             self.assertEqual(search.results.currentItem().text(0), expected)
         search.query.setText("unmatched-query")
@@ -95,6 +98,109 @@ class InterfaceChecks(unittest.TestCase):
         self.assertEqual(search.results.currentItem().text(0), "New map")
         QTest.keyClick(search.query, Qt.Key.Key_Escape)
         self.assertFalse(search.isVisible())
+
+    def test_gallery_recovery(self):
+        from PySide6.QtCore import QTimer
+        from PySide6.QtTest import QTest
+
+        self.window.resize(880, 675)
+        gallery = self.window.gallery
+        shell = gallery.browser
+        routes = {route: action for route, _, action in self.window.studio.gallery_buttons}
+        opened = []
+
+        def close_setup():
+            dialog = self.app.activeModalWidget()
+            if dialog:
+                opened.append(dialog.windowTitle())
+                dialog.reject()
+
+        for route in ("vanilla", "expansion", "vanilla"):
+            routes[route].trigger()
+            for _ in range(120):
+                QTest.qWait(30)
+                if shell.active_page is gallery and route == "vanilla" and "game-files" in shell.subtitle.text():
+                    break
+                if route == "expansion" and shell.active_page is self.window.expansion and "Loading" not in shell.subtitle.text():
+                    break
+            if route == "vanilla":
+                self.assertEqual(shell.title.text(), "Original maps")
+                self.assertEqual(shell.name.text(), "Maps unavailable")
+                self.assertIn("game-files", shell.subtitle.text())
+                self.assertNotIn(str(gallery.filesystem_root), shell.error.text())
+                self.assertIn("SLUS_010.32", shell.error.toolTip())
+                self.assertFalse(shell.open_button.isEnabled())
+                QTimer.singleShot(100, close_setup)
+                shell.subtitle.linkActivated.emit("game-files")
+                QTest.qWait(150)
+            else:
+                self.assertEqual(shell.title.text(), "Custom maps")
+                self.assertNotIn("game-files", shell.subtitle.text())
+                self.assertNotIn("SLUS_010.32", shell.error.toolTip())
+        self.assertEqual(opened, ["Game files", "Game files"])
+
+    def test_setup_shortcut(self):
+        from PySide6.QtCore import QPoint, QTimer, Qt
+        from PySide6.QtTest import QTest
+        from PySide6.QtWidgets import QDialogButtonBox, QLabel
+
+        def open_items():
+            dialog = self.app.activeModalWidget()
+            self.assertIsNotNone(dialog)
+            try:
+                link = dialog.findChild(QLabel, "offlineItems")
+                self.assertTrue(link.isVisible())
+                box = dialog.findChild(QDialogButtonBox)
+                close = box.button(QDialogButtonBox.StandardButton.Close)
+                self.assertEqual(close.text(), "Continue to Map Maker")
+                close.setEnabled(False)
+                link.linkActivated.emit("items")
+                self.assertTrue(dialog.isVisible())
+                close.setEnabled(True)
+                QTest.mouseClick(link, Qt.MouseButton.LeftButton, pos=QPoint(26, link.height() - 8))
+                if dialog.isVisible():
+                    self.fail("Setup did not open the item editor")
+            finally:
+                if dialog.isVisible():
+                    dialog.reject()
+
+        QTimer.singleShot(100, open_items)
+        self.page.connect_game_button.click()
+        for _ in range(120):
+            QTest.qWait(30)
+            if self.window.stack.currentWidget() is not self.page:
+                break
+        self.assertEqual(type(self.window.stack.currentWidget()).__name__, "CustomItemsPage")
+
+    def test_find_on_toolbar(self):
+        from PySide6.QtCore import QTimer, Qt
+        from PySide6.QtTest import QTest
+        from tools.map_editor.qt.commands import CommandSearch
+
+        def choose_warps():
+            search = self.app.activeModalWidget()
+            self.assertIsInstance(search, CommandSearch)
+            try:
+                QTest.keyClicks(search.query, "warps")
+                self.assertEqual(search.results.currentItem().text(0), "Map connections")
+                QTest.keyClick(search.query, Qt.Key.Key_Return)
+            finally:
+                if search.isVisible():
+                    search.reject()
+
+        self.window.resize(800, 640)
+        self.app.processEvents()
+        header = self.window.studio.header
+        button = header.widgetForAction(self.window.find_command)
+        self.assertTrue(button.isVisible())
+        self.assertTrue(header.rect().contains(button.geometry()))
+        QTimer.singleShot(100, choose_warps)
+        button.click()
+        for _ in range(120):
+            QTest.qWait(30)
+            if self.window.stack.currentWidget() is not self.page:
+                break
+        self.assertEqual(getattr(self.window.stack.currentWidget(), "kind", None), "warps")
 
     def test_command_permissions(self):
         from tools.map_editor.qt.commands import available

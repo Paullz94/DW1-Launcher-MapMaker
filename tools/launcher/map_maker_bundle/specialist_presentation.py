@@ -27,18 +27,18 @@ original.refine_specialist_workspace = refine_specialist_workspace
 
 
 HEADINGS = {
-    "warps": ("Map connections", "Choose a route to edit its destination or the area that triggers it."),
+    "warps": ("Map connections", "Choose a warp to edit its destination or the area that triggers it."),
     "environment": ("Camera and light", "Open a custom room or enter an original map ID."),
     "content": ("Map data", "Open a custom room or inspect an original map by ID."),
-    "RoomScriptWorkspacePage": ("Characters and events", "Open a room to edit its characters, dialogue and scripts."),
+    "RoomScriptWorkspacePage": ("Characters and events", "Open a room to edit NPCs, dialogue and interaction flows."),
     "RoomRuntimeProfilePage": ("Map behaviour and audio", "Set music in Map settings. Adjust the camera in Camera and light."),
     "RoomObjectsPage": ("Object details", "Manage Item Computers and foreground objects in a custom room."),
     "ReadinessPage": ("Check a map", "Check a built room for missing files and issues before playtesting."),
-    "CustomItemsPage": ("Custom items", "Create items by category. Apply each edit before saving the project."),
+    "CustomItemsPage": ("Custom items", "Choose a category, then select New item. Save the project to keep your changes."),
     "NpcPopulationPage": ("Character projects", "Add characters and enemies here. Edit conversations in Characters and events."),
     "IslandManagerPage": ("World projects", "Add custom rooms to an island. Keep linked rooms inside the project folder."),
     "art": ("Map pictures", "Browse artwork in an extracted game folder. Original files stay unchanged."),
-    "tim": ("Textures", "Browse textures in an extracted game folder. Original files stay unchanged."),
+    "tim": ("Textures", "Browse TIM textures in an extracted game folder. Original files stay unchanged."),
     "scripts": ("Game scripts", "Open a script catalog to inspect the available scripts."),
     "ReferenceViewerPage": ("Compare map pictures", "Choose an extracted game folder to compare views and palettes."),
 }

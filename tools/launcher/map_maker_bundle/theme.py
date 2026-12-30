@@ -1,5 +1,5 @@
 """Desktop controls shared by the map canvas, inspectors and file dialogs."""
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QDialog, QLabel, QPushButton
 from .base_theme import *
@@ -37,27 +37,60 @@ class SetupStyle(QObject):
                 QLabel#home_card_title {font-size:21px; font-weight:600; color:#f1f5f9;}
                 QLabel#muted {color:#b4c2cf;}
             """)
+            disconnected = False
             for label in obj.findChildren(QLabel):
                 if label.text() == 'Game files':
                     label.setText('Connect your game')
                 elif label.text().startswith('Import your Digimon World (USA) CUE/BIN for game testing'):
-                    label.setText('To edit and playtest, choose the US disc image (.cue). Keep the .bin files in the same folder.')
-                elif label.text() == 'Connect your game files before editing a map.':
+                    label.setText('For editing and playtesting, select the US disc image (.cue). Keep its .bin files in the same folder.')
+                elif label.text() in ('Connect your game files before editing a map.', 'Game not configured'):
+                    disconnected = True
                     label.setText('Your original files stay unchanged.')
+            window = obj.parentWidget()
+            offline = disconnected and hasattr(window, "start") and window.stack.currentWidget() is window.start
             for button in obj.findChildren(QPushButton):
-                if button.text() == 'Import CUE/BIN':
+                if button.text() == 'Close' and offline:
+                    button.setText('Continue to Map Maker')
+                elif button.text() == 'Import CUE/BIN':
                     button.setText('Select disc (.cue)…')
                 elif button.text() == 'Choose Game Folder…':
                     button.setText('Open extracted folder…')
                     layout = button.parentWidget().layout()
                     layout.setSpacing(13)
-                    hint = QLabel("Only editing? You can also use an extracted game folder.")
+                    hint = QLabel("For editing only, choose an extracted game folder.")
                     hint.setWordWrap(True)
                     layout.insertWidget(layout.indexOf(button), hint)
+                    if offline:
+                        add_offline_route(obj, window, layout, button)
             obj.setStyleSheet(obj.styleSheet() + action_style("QPushButton") + action_style("QPushButton#primary", True))
-            obj.resize(560, 368)
+            obj.resize(560, 394 if offline else 368)
         return False
 
+
+
+def add_offline_route(dialog, window, layout, folder):
+    from .home import item_link, open_items
+    from PySide6.QtWidgets import QDialogButtonBox
+
+    box = dialog.findChild(QDialogButtonBox)
+    close = box.button(QDialogButtonBox.StandardButton.Close) if box else None
+    if not close:
+        return
+
+    def choose_items():
+        if not close.isEnabled() or not folder.isEnabled():
+            return
+        close.click()
+        if not dialog.isVisible():
+            # Let the original setup handler finish before changing workspaces.
+            QTimer.singleShot(0, window, lambda: open_items(window.start)
+                              if window.stack.currentWidget() is window.start else None)
+
+    link = item_link()
+    link.setObjectName("offlineItems")
+    link.setContentsMargins(0, 8, 0, 0)
+    link.linkActivated.connect(choose_items)
+    layout.insertWidget(layout.indexOf(folder) + 1, link)
 
 
 def action_style(selector, primary=False):

@@ -1,4 +1,4 @@
-# Studio R7 preview
+# Studio R8 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch changes the presentation and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -13,6 +13,7 @@ python tools/launcher/map_maker_bundle/upgrade.py DW1-Paired-Test-2.zip ../DW1-I
 python -I tools/launcher/map_maker_bundle/verify_package.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python -I -B tools/launcher/map_maker_bundle/verify_launcher.py ../DW1-Island -v
 python tools/launcher/map_maker_bundle/verify_ui.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
+python tools/launcher/map_maker_bundle/verify_navigation.py "../DW1-Island/Map Maker/DW1MapMaker.exe" navigation.json --cycles 60
 & "../DW1-Island/Map Maker/DW1MapMaker.exe" --interaction-smoke event-fields --report "$PWD/event-fields.json"
 ```
 
@@ -24,9 +25,9 @@ The older build.py path requires the private December 15 archive. Use upgrade.py
 
 The button surfaces come from [Forest dark by rdbende](https://github.com/rdbende/Forest-ttk-theme/tree/4fdde9530267ffd42443622ce55c5aea2d8c8188/forest-dark), distributed under the [MIT license](island/Forest-LICENSE.txt). Each application includes a copy of the license. The launcher retains the original Test 2 banner. The editor's existing preview loader reads the user's own map data and project files when available. No generated illustrations or new game artwork are bundled.
 
-* In the launcher, Ctrl+M opens Map Maker. Ctrl+I installs a mod. Ctrl+P focuses the profile selector, then Down opens the list. Ctrl+N creates a profile. F5 refreshes the library. Ctrl+F searches installed mods. Escape clears a search. Space toggles a selected mod in a custom profile.
-* In Map Maker, Ctrl+K opens the command search. Type a task such as NPC, exit or CUE. In an item or character project, search for “save as” or “open project” to use the current project menu. Use Up and Down to select a result, Enter to run it and Escape to close the search.
-* Choose Create custom items on the home screen to try the editor without game files. Select New item, edit the name, click Apply Item and save the project as JSON.
+* In the launcher, Ctrl+M opens Map Maker. Ctrl+I installs a mod. Ctrl+P focuses the profile selector, then Down opens the list. Ctrl+N creates a profile. F5 refreshes the library. Ctrl+F searches installed mods. Enter or Down selects a result. Escape clears a search from the search field or the list. Space toggles a selected mod in a custom profile.
+* In Map Maker, click Find on the toolbar or press Ctrl+K. Search for a task or an older tool name such as NPC, exit, Warps, TIM Browser or Room Readiness. In an item or character project, search for “save as” or “open project” to use the current project menu. Use Up and Down to select a result, Enter to run it and Escape to close the search.
+* Choose Create custom items in the initial Game files window or on the home screen to try the editor without game files. Select New item, edit the name, click Apply Item and save the project as JSON.
 * On the map library screen, Alt+G opens Game files. Alt+1 and Alt+2 select original and custom maps once available. Keep the .cue and .bin files together. Use a .dw1map to continue editing. Export a supported, connected map as a .dw1mod for the launcher.
 
 ## Remaining checks
