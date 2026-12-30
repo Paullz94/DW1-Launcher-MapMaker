@@ -10,6 +10,70 @@ from verify_package import BundledModules
 
 
 class OriginalFiles(unittest.TestCase):
+    def test_single_catalog_pass_matches_import(self):
+        from tools.map_editor import catalog, base_catalog
+        from unittest.mock import patch
+        expected = base_catalog.build_catalog(root)
+        with patch.object(catalog, "_inventory", wraps=catalog._inventory) as scan:
+            self.assertEqual(catalog.build_catalog(root), expected)
+            scan.assert_called_once_with(root)
+        for suffix, actual in catalog._inventory(root).items():
+            self.assertEqual(actual, base_catalog._relative_files(root, suffix))
+
+    def test_refresh_after_replacement(self):
+        from tools.map_editor import catalog, base_catalog
+        # A temporary library only needs the registry and the names of the files.
+        # The catalog does not read the contents of rooms or textures.
+        entry = next(e for e in catalog.build_catalog(root).entries if e.status == "resolved")
+        with tempfile.TemporaryDirectory() as temp:
+            library = Path(temp)
+            (library / "SLUS_010.32").write_bytes((root / "SLUS_010.32").read_bytes())
+
+            def check(status):
+                fresh = catalog.build_catalog(str(library))
+                self.assertEqual(fresh, base_catalog.build_catalog(library))
+                self.assertEqual(fresh.entries[entry.map_id].status, status)
+
+            check("stale_registry_reference")
+            room, texture = library / entry.map_path, library / entry.tfs_path
+            room.parent.mkdir(parents=True, exist_ok=True)
+            texture.parent.mkdir(parents=True, exist_ok=True)
+            room.touch()
+            check("missing_tfs")
+            texture.touch()
+            check("resolved")
+            changed = room.with_suffix(".BAK")
+            room.rename(changed)
+            check("missing_map")
+            # A directory ending in .MAP is not a room. Scan its children.
+            room.mkdir()
+            for name in ("extra.MAP", "extra.TFS", "extra.map", ".TFS", "área.MAP", "extra.TFS.tmp"):
+                (room / name).touch()
+            check("missing_map")
+            room.rename(room.with_suffix(".saved"))
+            changed.rename(room)
+            check("resolved")
+            texture.unlink()
+            check("missing_tfs")
+
+    def test_catalog_uses_original_fallback_on_io_error(self):
+        from tools.map_editor import catalog, base_catalog
+        from unittest.mock import patch
+        expected = base_catalog.build_catalog(root)
+        scan = os.scandir
+        failed = False
+
+        def fail_once(path):
+            nonlocal failed
+            if not failed:
+                failed = True
+                raise PermissionError("Temporary read failure")
+            return scan(path)
+
+        with patch.object(os, "scandir", fail_once):
+            self.assertEqual(catalog.build_catalog(root), expected)
+        self.assertTrue(failed)
+
     def test_all_original_workspaces(self):
         from tools.map_editor.vanilla_workspace import VanillaWorkspace, build_catalog, parse_usa_registry
         entries = build_catalog(root).entries

@@ -22,6 +22,67 @@ class Lifetimes(unittest.TestCase):
         gc.collect()
         self.assertEqual(sum(r() is not None for r in refs), 0)
 
+    def test_artwork_survives_menu_lookup_and_close(self):
+        from types import SimpleNamespace
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QMenu, QPushButton, QToolBar
+        from tools.map_editor.qt import commands, studio_shell
+        from tools.map_editor.qt.foreground_wizard_interaction_proof import ForegroundWizardInteractionProof
+
+        def cycle():
+            bar = QToolBar()
+            layers = studio_shell.original.LayerMenu("Layers", bar)
+            foreground = QPushButton("Foreground artwork", bar)
+            foreground.setCheckable(True)
+            foreground.hide()
+            artwork = studio_shell.original.LayerMenu("Artwork", layers)
+            studio_shell.original.button_alias(artwork, foreground, foreground.text())
+            layers.addMenu(artwork)
+            ref = weakref.ref(artwork)
+            del artwork
+            menus = [QMenu(s, bar) for s in ("File", "View", "Test", "Tools")]
+            presentation = SimpleNamespace(bar=bar, layers=layers)
+            page = SimpleNamespace(presentation=presentation, map_workspace=bar)
+            studio = SimpleNamespace(file=menus[0], view=menus[1], test=menus[2],
+                                     tools=menus[3], advanced_picker=None)
+            window = SimpleNamespace(studio=studio, find_command=None,
+                                     stack=SimpleNamespace(currentWidget=lambda: page))
+            bar.editor = page
+            page.background_toggle = None
+            page.foreground_toggle = foreground
+            proof = SimpleNamespace(poll=QTimer(bar), window=bar, result=None)
+            bar.show()
+            self.app.processEvents()
+
+            def toggle():
+                _, path, action = next(row for row in commands.available(window)
+                                       if row[0] == "Foreground artwork")
+                self.assertIn("Artwork", path)
+                action.trigger()
+
+            try:
+                for expected in (True, False):
+                    ForegroundWizardInteractionProof.button(proof, foreground)
+                    gc.collect()
+                    self.assertIsNotNone(ref())
+                    self.assertEqual(foreground.isChecked(), expected)
+                for expected in (True, False):
+                    toggle()
+                    gc.collect()
+                    self.assertIsNotNone(ref())
+                    self.assertEqual(foreground.isChecked(), expected)
+                foreground.setEnabled(False)
+                self.assertFalse(any(row[0] == foreground.text() for row in commands.available(window)))
+                foreground.setEnabled(True)
+                bar.hide()
+                self.assertFalse(any(row[0] == foreground.text() for row in commands.available(window)))
+                return ref
+            finally:
+                bar.deleteLater()
+
+        for _ in range(10):
+            self.released([cycle()])
+
     def test_dynamic_menu_actions(self):
         from PySide6.QtWidgets import QMenu
         from tools.map_editor.qt import studio_shell

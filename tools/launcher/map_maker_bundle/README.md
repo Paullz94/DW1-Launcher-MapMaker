@@ -1,4 +1,4 @@
-# Studio R50 preview
+# Studio R52 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -21,7 +21,17 @@ python tools/launcher/map_maker_bundle/verify_navigation.py "../DW1-Island/Map M
 & "../DW1-Island/Map Maker/DW1MapMaker.exe" --interaction-smoke event-fields --report "$PWD/event-fields.json"
 ```
 
-Run `verify_lifetimes.py` with the pinned PySide version. It exercises the Tools menu and the scene and asset trees in the packaged modules. The checks cover triggering actions, removing dynamic separators, refreshing a group and moving a row to a second parent. Each test checks that all 50 temporary objects are released. For a longer test with a private disc library, use the Windows interaction scenario `navigation-stress`. Inspect the samples for retained pages and memory growth separately. Run the scenario through `verify_interactions.py` for the additional memory check. Across openings 10 through 50, it checks that the range of private bytes stays within 64 MiB. If all private readings are zero, as on some Wine versions, it checks the resident set instead and identifies that measurement. Missing readings and partially unavailable private readings fail the check. This short run cannot establish a full-day memory bound.
+## Map layers and catalog refresh
+
+Open a map and press **Ctrl+K**. Search for **layers npcs** to toggle the NPC overlay. On a custom map with foreground art, search for **foreground artwork**. Hidden or disabled actions stay out of search. The command triggers the existing menu action and checks that it is still available when the search closes.
+
+Run `verify_panels.py` with the editor and an imported US filesystem to test the shortcuts and layout. Run `verify_lifetimes.py` with the pinned PySide version to check the Tools menu and the scene and asset trees. Four tests release 50 temporary objects each. The fifth opens ten temporary layer menus, exercises the wizard’s actual click handler, triggers the same action through search, checks its enabled state and verifies disposal at close. The offscreen Qt plugin may report that keyboard grabbing is unavailable.
+
+The catalog now lists MAP and TFS files in one traversal per refresh. The index exists only during that call. The private disc suite compares the result with the original Test 2 catalog, tests file removal and replacement in a disposable library, and injects a directory read error to exercise the original fallback.
+
+### Navigation stress
+
+For a longer test with a private disc library, use the Windows interaction scenario `navigation-stress`. Inspect the samples for retained pages and memory growth separately. Run the scenario through `verify_interactions.py` for the additional memory check. Across openings 10 through 50, it checks that the range of private bytes stays within 64 MiB. If all private readings are zero, as on some Wine versions, it checks the resident set instead and identifies that measurement. Missing readings and partially unavailable private readings fail the check. This short run cannot establish a full-day memory bound.
 
 The published Test 2 archive omits 555 standard library files listed in its RuntimeKit manifest. The build downloads the [official CPython 3.14.10 Windows x64 embeddable distribution](https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip). To build offline, pass the path to this ZIP as the third argument to upgrade.py. The builder checks the archive SHA-256, each missing file and the complete 6,812-file runtime inventory. The original manifest, Python license and launcher's verification remain intact.
 

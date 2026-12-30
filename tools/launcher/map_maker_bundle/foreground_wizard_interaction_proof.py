@@ -38,7 +38,7 @@ class ForegroundWizardInteractionProof(original.ForegroundWizardInteractionProof
             layers.popup(self.window.mapToGlobal(QPoint(40, 90)))
             QApplication.processEvents()
             entry = layers.actionGeometry(artwork.menuAction())
-            require(not entry.isEmpty() and artwork.menuAction().menu() is artwork,
+            require(not entry.isEmpty() and QMenu.menuInAction(artwork.menuAction()) is artwork,
                     "Artwork submenu has no visible entry.")
             artwork.popup(layers.mapToGlobal(entry.topRight()))
             QApplication.processEvents()

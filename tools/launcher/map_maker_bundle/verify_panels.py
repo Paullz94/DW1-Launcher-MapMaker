@@ -49,6 +49,24 @@ def run(root, report):
                     require(width >= page.width() - 10, "Closed panels still occupy space")
                 if self.stage == 4:
                     self.checks.append("panel_keys_and_command_search_restore_map")
+                    actor_layer = page.layer_actions["npc"]
+                    previous = actor_layer.isChecked()
+                    for expected in (not previous, previous):
+                        # Closing the modal search can leave the offscreen Qt
+                        # platform with no active window. Window shortcuts are
+                        # delivered only after focus returns to the editor.
+                        require(QApplication.activeModalWidget() is None, "Search is still open")
+                        self.window.activateWindow()
+                        page.view.setFocus()
+                        require(QTest.qWaitForWindowActive(self.window, 2000),
+                                "Editor did not regain focus after command search")
+                        QTimer.singleShot(150, self, self.choose_actors)
+                        QTest.keyClick(page.view, Qt.Key.Key_K, Qt.KeyboardModifier.ControlModifier)
+                        if self.result:
+                            return
+                        require(actor_layer.isChecked() == expected, "NPC layer visibility did not toggle")
+                        require(not page.dirty, "Layer visibility edited the project")
+                    self.checks.append("command_search_hides_and_restores_npcs_without_edits")
                     return super().exercise()
                 if self.stage == 3:
                     QTimer.singleShot(150, self, self.choose_reset)
@@ -57,6 +75,19 @@ def run(root, report):
                 self.stage += 1
                 QTimer.singleShot(220, self, self.step_keys)
             except Exception as error:
+                self.fail(error)
+
+        def choose_actors(self):
+            dialog = QApplication.activeModalWidget()
+            try:
+                require(isinstance(dialog, CommandSearch), "Ctrl+K did not reopen command search")
+                action = self.window.editor.layer_actions["npc"]
+                QTest.keyClicks(dialog.query, "layers npcs")
+                require(dialog.matches and dialog.matches[0] is action, "NPC layer search failed")
+                QTest.keyClick(dialog.query, Qt.Key.Key_Return)
+            except Exception as error:
+                if dialog:
+                    dialog.reject()
                 self.fail(error)
 
         def choose_reset(self):

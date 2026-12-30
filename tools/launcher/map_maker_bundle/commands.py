@@ -2,7 +2,7 @@
 from PySide6.QtCore import Qt, QEvent
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (QAbstractItemView, QDialog, QHeaderView, QLabel,
-                               QLineEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
+                               QLineEdit, QMenu, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
 ALIASES = {
     "game files": "disc cue bin import folder setup",
@@ -43,8 +43,11 @@ def available(window):
             if not action.isVisible() or not action.isEnabled() or action.isSeparator():
                 continue
             title = name(action.text())
-            if action.menu():
-                yield from walk(action.menu(), path + [title])
+            # With PySide 6.9 QAction.menu() can drop the Python owner of a
+            # previously opened submenu. Query the menu without taking ownership.
+            submenu = QMenu.menuInAction(action)
+            if submenu is not None:
+                yield from walk(submenu, path + [title])
             elif title and action is not window.find_command:
                 yield title, "  ›  ".join(path), action
                 if action is window.studio.advanced_picker:
@@ -56,11 +59,15 @@ def available(window):
 
     page = window.stack.currentWidget()
     workspace = getattr(page, "map_workspace", None)
-    panels = getattr(getattr(page, "presentation", None), "panel_menu", None)
-    if (workspace is not None and workspace.isVisible() and workspace.isEnabled()
-            and panels is not None and panels.isEnabled() and panels.menuAction().isVisible()
-            and panels.menuAction().isEnabled()):
-        yield from walk(panels, [name(panels.title())])
+    presentation = getattr(page, "presentation", None)
+    if workspace is not None and workspace.isVisible() and workspace.isEnabled():
+        for key in ("panel_menu", "layers"):
+            menu = getattr(presentation, key, None)
+            if not menu or not menu.isEnabled() or not menu.menuAction().isVisible() or not menu.menuAction().isEnabled():
+                continue
+            if key == "layers" and not (presentation.bar.isVisible() and presentation.bar.isEnabled()):
+                continue
+            yield from walk(menu, [name(menu.title())])
     button = getattr(page, "project_actions_button", None)
     if button is not None and button.isVisible() and button.isEnabled():
         heading = getattr(page, "island_heading", None)
