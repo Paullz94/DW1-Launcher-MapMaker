@@ -25,6 +25,58 @@ class ProgressChecks(unittest.TestCase):
         self.time += 10
         self.p.update_status(message)
 
+    def test_locked_toolbar_shows_only_working_cancel(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+        from PySide6.QtWidgets import QPushButton, QWidget
+        from tools.map_editor.qt.preparation_progress import PreparationProgress
+        page = QWidget()
+        self.addCleanup(page.close)
+        toolbar = QWidget(page)
+        page.test_button = QPushButton("Play", toolbar)
+        page.test_cancel_button = QPushButton("Cancel test", page)
+        progress = PreparationProgress(page)
+        requests = []
+        page.test_cancel_button.clicked.connect(lambda: requests.append(True))
+        page.show()
+        page.activateWindow()
+        self.app.processEvents()
+        for failed in (False, True):
+            toolbar.setEnabled(False)
+            progress.begin()
+            self.assertTrue(page.test_button.isHidden())
+            self.assertTrue(page.test_cancel_button.isEnabled())
+            QTest.keyClick(page, Qt.Key.Key_C, Qt.KeyboardModifier.AltModifier)
+            QTest.qWait(180)
+            self.assertEqual(requests, [True])
+            requests.clear()
+            progress.finish("Stopped", failed=failed)
+            toolbar.setEnabled(True)
+            self.assertTrue(page.test_button.isVisible())
+        page.test_button.hide()
+        progress.begin()
+        progress.finish("Stopped")
+        self.assertTrue(page.test_button.isHidden())
+
+    def test_actionable_worker_errors(self):
+        from tools.map_editor.qt.test_start_feedback import test_start_error_box
+        prefix = "Test Room could not start (exit 2)."
+        for reason, hint in (
+            ("Update the spawn rules before compiling scheduled Enemy entry.", "Use spawn settings"),
+            ("Room or Player Spawn changed during Test Room preparation. Reopen and save before retrying.",
+             "Reopen the map"),
+            ("Not enough space to prepare the new test build.", "2 GiB"),
+        ):
+            for start in ("", prefix + "\n", prefix + "\n" + prefix + " "):
+                message = start + reason + "\nDetails: worker.log"
+                box = test_start_error_box(None, ValueError(message))
+                self.addCleanup(box.deleteLater)
+                self.assertIn(hint, box.informativeText())
+                self.assertEqual(box.detailedText(), message)
+            box = test_start_error_box(None, ValueError(prefix + "\nAnother failure\n" + reason))
+            self.addCleanup(box.deleteLater)
+            self.assertNotIn(hint, box.informativeText())
+
     def test_counts_survive_warnings_and_heartbeat(self):
         for prefix in ("", "Preparing game support · "):
             self.p.begin()

@@ -70,6 +70,18 @@ to prepare. Test progress is temporary. Keep independent project backups.""")
     edit("RELEASE_NOTES", "The separate **DW1Extended", "Export checks cover",
          "Use **DW1 Launcher.exe** from the extracted folder.\n" + CONFIGURATION)
     edit("ALPHA_0_1_QUICK_START", "Open **DW1MapMaker.exe**", "The portable application", PORTABLE)
+    edit("ALPHA_0_1_QUICK_START", "The **Solo boss** checkbox", "Enemy alternatives/group battles",
+         """Open **Statistics and drops… → Statistics → Run from battle** for a custom
+Enemy or Boss. **Allowed** lets the player run. **Blocked** prevents escape
+without changing which Digimon can appear.
+
+**Solo boss** blocks escape and keeps other Digimon off the encounter map.
+Its entry chances and hours still apply. After switching Solo boss off, check
+**Run from battle** before saving.
+
+For older maps, select the encounter in **Scene**. If Play asks for updated
+spawn rules, choose **Use spawn settings** or **Update spawn rules** in the
+properties panel. Review **Spawn rules**, save the map and try **Play** again.""")
     edit("ALPHA_0_1_QUICK_START", "For a checked playable pack", "Some event repeat",
          CONFIGURATION + "\n\n" + LINKS + "\n\n" + INSTALL)
     edit("TROUBLESHOOTING", "- **Missing game data", "- **Import fails",

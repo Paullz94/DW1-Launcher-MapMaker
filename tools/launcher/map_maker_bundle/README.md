@@ -1,4 +1,4 @@
-# Studio R40 preview
+# Studio R42 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -34,6 +34,12 @@ The top timer counts the whole preparation. For longer steps, the lower line sho
 
 ## Private encounter in Play
 
+For one stationary Enemy or Boss on a custom map, compare the saved population to the prepared MAP with the editor’s reader. Use the private MAP in the prepared room folder beside its expansion-room.json. This checks the model, position, facing, current and maximum HP and MP, attributes, Bits, attacks and weights. Escape is handled separately by the battle runtime and needs a live check.
+
+```powershell
+python tools/launcher/map_maker_bundle/verify_encounter_map.py $Editor $Filesystem $PopulationJson $PreparedMap
+```
+
 For an isolated test, place a single original Enemy on a Plain map and apply the matching Starting settings. Save the map and start Play. Press F3 before contact, turn it off again, then approach the Enemy. Check the dialogue on screen, finish the encounter and keep a private copy of that session’s game.log before the next test. The following example uses model 80 at X −550, Y 0, Z −50 on map 256.
 
 ```powershell
@@ -62,7 +68,7 @@ python tools/launcher/map_maker_bundle/verify_encounters.py $Editor $Filesystem 
 python tools/launcher/map_maker_bundle/verify_conversation.py $Editor --root $Filesystem --map $PlainMap -v
 ```
 
-For the encounter test, use an empty Plain map with room near Player Spawn. The test imports two working copies. For each of Enemy and Boss it checks one profile per original combat model by default. With `--all` it saves and reopens all 370 starting profiles in each role individually. This checks editing and persistence. Play has additional encounter limits.
+For the encounter test, use an empty Plain map with room near Player Spawn. The test imports temporary working copies for both roles. The Statistics dialog check covers cancelling, toggling Solo boss, blocking escape, undo, redo and reopening the saved map. For each of Enemy and Boss it checks one profile per original combat model by default. With `--all` it saves and reopens all 370 starting profiles in each role individually. This checks editing and persistence. Play has additional encounter limits.
 
 The panel check opens an editor window on original map 0. Leave the test window active while it exercises the actual shortcuts, search dialog and second-window restore. Run it on a narrow display and again on a wide one.
 

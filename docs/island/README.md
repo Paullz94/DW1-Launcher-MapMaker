@@ -1,3 +1,11 @@
+# Studio R42
+
+The [Dutch test report](R42-Testverslag.md) covers the encounter editor and a private Boss map. For a custom Enemy or Boss, open **Statistics and drops… → Statistics → Run from battle**. Solo boss always blocks escape. During Play preparation, click **Cancel test** below the map or press **Alt+C**. See the [build and test instructions](../../tools/launcher/map_maker_bundle/README.md).
+
+The private R42 Windows ZIP SHA-256 is `8ae051266b3e64313e9a94eb0a28e1563ab2044a0d0b8ecc90c6ed56fa9fd655`.
+
+---
+
 # Studio R40
 
 The [Dutch test report](R40-Testverslag.md) covers Play feedback, a private encounter test and a longer navigation run. The [build instructions](../../tools/launcher/map_maker_bundle/README.md) include a new progress and cancellation check.

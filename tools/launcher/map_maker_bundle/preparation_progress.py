@@ -37,6 +37,8 @@ def _build_key(message):
 
 
 class PreparationProgress(original.PreparationProgress):
+    _restore_play = False
+
     def begin(self, *, prepare_only=False):
         self._counter = None
         self._notice = None
@@ -45,6 +47,23 @@ class PreparationProgress(original.PreparationProgress):
         for label in (self.phase, self.title, self.hint, self.activity_label):
             label.setTextFormat(Qt.TextFormat.PlainText)
         super().begin(prepare_only=prepare_only)
+        # The map splitter is locked as a unit. Its Play button would say
+        # "Cancel" but cannot receive a click. Keep one usable action outside it.
+        page = self.parentWidget()
+        play = getattr(page, "test_button", None)
+        cancel = getattr(page, "test_cancel_button", None)
+        if play is not None and cancel is not None and not cancel.isHidden():
+            cancel.setText("Cancel test (Alt+C)")
+            cancel.setShortcut("Alt+C")
+            if not play.isHidden() and not play.isEnabled():
+                self._restore_play = True
+                play.hide()
+
+    def finish(self, text, *, failed=False):
+        super().finish(text, failed=failed)
+        if self._restore_play:
+            self._restore_play = False
+            self.parentWidget().test_button.show()
 
     def update_status(self, message):
         if not self.running or self.cancelled:
