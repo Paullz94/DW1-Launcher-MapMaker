@@ -52,11 +52,13 @@ def rebuild(exe, *, test2=False):
                         "new_map_wizard", "project_sharing", "npc_spawn_inspector",
                         "npc_spawn_interaction_proof", "standalone_visual_proof",
                         "foreground_wizard_interaction_proof", "interaction_proof_support",
-                        "visual_composer_session"))
+                        "visual_composer_session", "single_map_exchange", "single_map_dialog"))
     else:
         modules.append("event_field_interaction_proof")
-    for name in modules:
-        prefix = "tools.map_editor." if name in ("qt_test_room_session", "visual_composer_session") else "tools.map_editor.qt."
+    for source_name in modules:
+        core = source_name in ("qt_test_room_session", "visual_composer_session", "single_map_exchange")
+        prefix = "tools.map_editor." if core else "tools.map_editor.qt."
+        name = "single_map_exchange" if source_name == "single_map_dialog" else source_name
         module = prefix + name
         base = prefix + "base_" + name
         if test2 and name in ("theme", "home"):
@@ -64,7 +66,7 @@ def rebuild(exe, *, test2=False):
                 raise ValueError(f"Missing original {name} module")
         elif name != "commands":
             entries[base] = entries[module]
-        code = compile((HERE / (name + '.py')).read_text(encoding='utf-8'), module.replace('.', '/') + '.py', 'exec')
+        code = compile((HERE / (source_name + '.py')).read_text(encoding='utf-8'), module.replace('.', '/') + '.py', 'exec')
         block = zlib.compress(marshal.dumps(code), 9)
         entries[module] = (0, len(data), len(block))
         data.extend(block)

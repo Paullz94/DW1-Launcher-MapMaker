@@ -1,3 +1,13 @@
+# Studio R30
+
+See the [Dutch test report](R30-Testverslag.md) and [build instructions](../../tools/launcher/map_maker_bundle/README.md).
+
+R29 fixes new project names during single-map import. Two projects created from the same package now have separate names in the library and exported metadata. Existing projects keep their identities. The destination picker shows both folder and project names when they differ.
+
+R30 updates the start document and eight help pages for the portable build and the supported launcher export route. Its executables match R29 byte for byte. The R30 Windows ZIP SHA-256 is `08aba1edf8540a5f9d2bfbf35996242837e0e5bb9065edcbf831ce1cbb4de95f`.
+
+---
+
 # Studio R28
 
 The editor now checks whether a launcher rebuild invalidated its previous test build. With verified ownership, the same engine installation and a complete inventory, it preserves the old build before preparing a new one. The first run can take several minutes. The test session's temporary memory card and its backup can be recreated. The preserved build is separate from those saves.

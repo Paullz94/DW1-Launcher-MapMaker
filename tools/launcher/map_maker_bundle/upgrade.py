@@ -6,6 +6,7 @@ import zipfile
 from build import HERE, digest
 from package_editor import rebuild
 from presentation import install
+from portable_guide import install_guide
 from runtime_files import restore_runtime
 
 TEST2 = "da320ecc648de62c480cf4fd74730ccd90ce53bdbf429303e85e60701dcddd88"
@@ -30,6 +31,7 @@ def upgrade(archive, root, python_zip=None):
     paired.write_text((HERE / paired.name).read_text(encoding="utf-8").replace("@EDITOR_SHA256@", identity),
                       encoding="utf-8")
     install(root)
+    install_guide(root)
     for name in ("00 - START HIER.txt", "README.txt", "Map Maker/README.txt"):
         path = root / name
         text = path.read_text(encoding="utf-8").replace("Map Editor", "Map Maker").replace("Choose game", "Choose disc")
@@ -42,6 +44,12 @@ def upgrade(archive, root, python_zip=None):
 Launcher    Ctrl+M opens Map Maker. Ctrl+N creates a profile. Ctrl+I installs a mod.
 Map Maker   Ctrl+K finds commands. Try "items", "exit" or "game files".
             You can create custom items without connecting a game.
+
+To play an exported map:""")
+        text = text.replace("To play an exported map:", """For a playable launcher mod, choose Exterior, M (640 x 512), Plain with the
+default colour and Amida Forest angled view. Link the return warp and check
+both directions. Editable .dw1mod projects open in Map Maker. Only the
+playable export can be installed in the launcher.
 
 To play an exported map:""")
         path.write_text(text, encoding="utf-8")

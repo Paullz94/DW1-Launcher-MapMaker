@@ -1,4 +1,4 @@
-# Studio R28 preview
+# Studio R30 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -25,6 +25,24 @@ For a separate private test, run `python tools/launcher/map_maker_bundle/verify_
 The launcher test needs Tk and a desktop. It runs with a temporary user folder. Windows tests scan 40 deliberately unreadable packages. Other hosts supply the same error rows in memory because the Windows build validates a platform-specific ZIP example.
 
 The older build.py path requires the private December 15 archive. Use upgrade.py for the public distribution. Output ZIP timestamps may vary.
+
+## R30 private checks
+
+The Test 2 installer references in the included guides have been updated for this portable build. Open **DW1 Launcher.exe** in the extracted folder. For launcher export, start with Exterior, M (640 × 512), Plain with its default colour and Amida Forest · Angled view. Forest remains available for supported editor tests. A playable pack must pass the normal export checks.
+
+Single-map imports into new projects now write the chosen project folder name into staged metadata before publication. Duplicate folder names use the existing allocation rules. Importing into a project leaves its name and identity intact. Where the destination folder and project name differ, the import selector displays both. Existing projects named Imported are never renamed automatically.
+
+Use the commands below for additional local checks. The paths in these examples stand for your own imported US data and a plain .dw1map you created without added items. Keep the fixture and any diagnostic output private. The scripts use temporary projects and write no changes to the game source. The item and project sharing test requires a plain fixture that you have permission to export.
+
+```powershell
+$Editor = "../DW1-Island/Map Maker/DW1MapMaker.exe"
+$Filesystem = "<imported US filesystem>"
+$PlainMap = "<your own plain .dw1map>"
+python tools/launcher/map_maker_bundle/verify_exchange.py $Editor $Filesystem --all --plain-map $PlainMap -v
+python tools/launcher/map_maker_bundle/verify_dialogue.py $Editor $Filesystem --all -v
+```
+
+Without `--all`, the first suite edits a sample of five original maps and the second checks one bounded text box on each applicable map. The full suites compare all 241 original maps after editing and reimport, and check 4,227 map-specific dialogue references covering 2,490 distinct byte ranges. The script tests exercise the underlying reader and writer on isolated copies. They do not enable new editing commands or change the game's data.
 
 ## Private Windows checks
 
