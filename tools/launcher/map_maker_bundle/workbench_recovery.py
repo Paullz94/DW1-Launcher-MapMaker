@@ -109,10 +109,32 @@ def preserve_stale_build(source, home, progress, verify):
         os.rename(work.native_tree_path(root), work.native_tree_path(archive))
 
 
+def require_publication_space(root, state):
+    """Stop early only when a different map is the sole published build."""
+    try:
+        if shutil.disk_usage(root).free >= work.FREE_RESERVE_BYTES:
+            return
+        previous = state["published"]["editor-test-session"]["build_id"]
+        maps = work.require_unaliased_output_path(root / "published" / "maps")
+        if {path.name for path in maps.iterdir()} != {previous[:24]}:
+            return
+    except (OSError, ValueError, KeyError, TypeError):
+        # The normal compiler and publication checks still own ambiguous cases.
+        return
+    raise ValueError("Not enough space to prepare the new test build.")
+
+
 @contextmanager
 def handle_launcher_rebuilds():
     from . import editor_build_worker_request as worker
     prepare = worker._prepare_isolated_editor_test_pair
+    cache_miss = check.saved_package_cache_miss
+
+    def checked_miss(workbench, state, package):
+        changed = cache_miss(workbench, state, package)
+        if changed:
+            require_publication_space(workbench, state)
+        return changed
 
     def prepare_locked(request, controller, snapshot, original, package, **options):
         # Called inside the editor session lock. Read-only and special validation
@@ -125,8 +147,10 @@ def handle_launcher_rebuilds():
                 preserve_stale_build(source, options["home"], options["progress"], request.verify)
         return prepare(request, controller, snapshot, original, package, **options)
 
+    check.saved_package_cache_miss = checked_miss
     worker._prepare_isolated_editor_test_pair = prepare_locked
     try:
         yield
     finally:
+        check.saved_package_cache_miss = cache_miss
         worker._prepare_isolated_editor_test_pair = prepare

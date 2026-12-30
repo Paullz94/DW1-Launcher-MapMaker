@@ -1,4 +1,4 @@
-# Studio R31 preview
+# Studio R33 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -12,6 +12,7 @@ python -m unittest discover -s tests/launcher -v
 python tools/launcher/map_maker_bundle/upgrade.py DW1-Paired-Test-2.zip ../DW1-Island
 python -I tools/launcher/map_maker_bundle/verify_package.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python tools/launcher/map_maker_bundle/verify_recovery.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
+python tools/launcher/map_maker_bundle/verify_items.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python -I -B tools/launcher/map_maker_bundle/verify_launcher.py ../DW1-Island -v
 python tools/launcher/map_maker_bundle/verify_ui.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python tools/launcher/map_maker_bundle/verify_navigation.py "../DW1-Island/Map Maker/DW1MapMaker.exe" navigation.json --cycles 60
@@ -44,6 +45,12 @@ python tools/launcher/map_maker_bundle/verify_titles.py $Editor $Filesystem -v
 ```
 
 Without `--all`, the first suite edits a sample of five original maps and the second checks one bounded text box on each applicable map. The full suites compare all 241 original maps after editing and reimport, and check 4,227 map-specific dialogue references covering 2,490 distinct byte ranges. The script tests exercise the underlying reader and writer on isolated copies. They do not enable new editing commands or change the game's data.
+
+## Item schedules and Play storage
+
+The item suite checks every distinct pair of daily start and end hours and all two-item percentage splits, including leftover chances. It traces instructions decoded from the assembled entry script. For a live check, put the day and night points on opposite sides of Player Spawn. Start Play at 06:00, 21:00 and midnight to check a 06–21 day and its overnight complement. Pick up the item and inspect the inventory.
+
+Keep enough space on the test drive for the build and the existing 2 GiB reserve. The early space check applies to a changed package when only its predecessor is published. Uncertain cases and final size checks remain with the compiler. If space runs out, free space outside the managed test folders and retry Play.
 
 ## Test map names
 

@@ -30,7 +30,9 @@ class PlayRecovery(unittest.TestCase):
         for name in (*recovery.work.SOURCE_FILES, "runtime-bootstrap.json"):
             (source / name).write_bytes(b"original")
         plan = recovery.work.plan_workbench_copy(source, root)
-        recovery.work.prepare_workbench_copy(plan)
+        # Creating a tiny synthetic fixture must also work on a nearly full test host.
+        self.fixture_space = Mock(return_value=SimpleNamespace(free=4 << 30))
+        recovery.work.prepare_workbench_copy(plan, disk_usage=self.fixture_space)
         self.archive = base / (".previous-play-" + plan.fingerprint[:16])
         for name in (".owner.lock", ".publication.lock"):
             (root / name).write_bytes(b"0")
@@ -78,7 +80,7 @@ class PlayRecovery(unittest.TestCase):
         self.assertEqual(self.contents(self.archive), before)
         self.assertEqual(self.cache.call_count, 4)
         work = self.module.work
-        work.prepare_workbench_copy(work.plan_workbench_copy(self.source, self.root))
+        work.prepare_workbench_copy(work.plan_workbench_copy(self.source, self.root), disk_usage=self.fixture_space)
         self.assertEqual((self.root / "scaffold/game.toml").read_bytes(), b"rebuilt")
         self.assertEqual((self.home / "card.mcd").read_bytes(), b"untouched")
 
@@ -121,6 +123,37 @@ class PlayRecovery(unittest.TestCase):
     def test_low_disk_space(self):
         self.space.return_value.free = 2 << 30
         self.denied()
+
+    def test_changed_map_space_before_compilation(self):
+        before = self.contents(self.root)
+        self.space.return_value.free = (2 << 30) - 1
+        check = self.module.check
+        with patch.object(check, "saved_package_cache_miss", return_value=True) as original:
+            with self.module.handle_launcher_rebuilds():
+                with self.assertRaisesRegex(ValueError, "Not enough space"):
+                    check.saved_package_cache_miss(self.root, self.state, object())
+            self.assertIs(check.saved_package_cache_miss, original)
+        self.assertEqual(self.contents(self.root), before)
+
+    def test_space_preflight_keeps_cache_hits(self):
+        self.space.return_value.free = 0
+        check = self.module.check
+        with patch.object(check, "saved_package_cache_miss", return_value=False):
+            with self.module.handle_launcher_rebuilds():
+                self.assertFalse(check.saved_package_cache_miss(self.root, self.state, object()))
+                self.space.assert_not_called()
+
+    def test_space_preflight_defers_when_ambiguous(self):
+        check = self.module.check
+        with patch.object(check, "saved_package_cache_miss", return_value=True):
+            with self.module.handle_launcher_rebuilds():
+                self.space.return_value.free = 2 << 30
+                self.assertTrue(check.saved_package_cache_miss(self.root, self.state, object()))
+                self.space.return_value.free = 1
+                (self.root / "published" / "maps" / ("c" * 24)).mkdir()
+                self.assertTrue(check.saved_package_cache_miss(self.root, self.state, object()))
+                self.space.side_effect = OSError("no measurement")
+                self.assertTrue(check.saved_package_cache_miss(self.root, self.state, object()))
 
     def test_archive_collision(self):
         self.archive.mkdir()
@@ -176,6 +209,40 @@ class PlayRecovery(unittest.TestCase):
         with patch.object(self.module.os, "rename", side_effect=PermissionError()):
             self.denied(PermissionError)
         self.assertFalse(self.archive.exists())
+
+
+
+class PlayFeedback(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import os
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_space_message(self):
+        from tools.map_editor.qt import test_start_feedback as feedback
+        self.assertIs(feedback.show_test_start_error.__globals__["test_start_error_box"],
+                      feedback.test_start_error_box)
+        for cause in feedback._MESSAGES:
+            for prefix in ("", "Test Room could not start (exit 2). ",
+                           "Test Room could not start (exit 2).\r\n"):
+                details = prefix + cause + "\nDetails: test log"
+                box = feedback.test_start_error_box(None, ValueError(details))
+                self.assertIn("disk space", box.text())
+                self.assertIn("2 GiB", box.informativeText())
+                self.assertIn("unchanged", box.informativeText())
+                self.assertEqual(box.detailedText().splitlines(), details.splitlines())
+                box.deleteLater()
+
+    def test_secondary_message_does_not_replace_error(self):
+        from tools.map_editor.qt import test_start_feedback as feedback
+        details = ("Test Room could not start (exit 2). The game stopped while loading this map.\n"
+                   "Not enough space to publish the prepared output.")
+        box = feedback.test_start_error_box(None, ValueError(details))
+        self.assertIn("game stopped", box.text())
+        self.assertEqual(box.detailedText().splitlines(), details.splitlines())
+        box.deleteLater()
 
 
 if __name__ == "__main__":

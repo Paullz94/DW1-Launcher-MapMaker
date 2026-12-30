@@ -1,3 +1,13 @@
+# Studio R33
+
+The [Dutch test report](R33-Testverslag.md) covers item schedules at five in-game times and recovery after a disk space failure. The [build instructions](../../tools/launcher/map_maker_bundle/README.md) include the additional script and inspector tests.
+
+The item inspector updates the remaining probability as you type. Disabled points, zero chances and overnight schedules have distinct explanations. Play reports insufficient disk space before starting a new build when the only existing map build belongs to a different package and the required reserve is already unavailable. The compiler retains its normal publication checks.
+
+The private R33 Windows ZIP SHA-256 is `98a905cad500797bd23ece0938ff652824a5ab88888e8c41d6baa0137adc9db5`.
+
+---
+
 # Studio R31
 
 The [Dutch test report](R31-Testverslag.md) covers the project import fix, title rendering, test coverage and outstanding limitations. Follow the [build instructions](../../tools/launcher/map_maker_bundle/README.md) to create the paired preview.
