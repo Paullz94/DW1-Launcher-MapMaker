@@ -263,6 +263,62 @@ class SavedBranches(unittest.TestCase):
         self.assertEqual(before, {p: p.read_bytes() for p in reopened.room_project_path.parent.rglob("*.json")})
         check_entry(reopened, [31, 30])
 
+        # Exercise the native source collector using the same two-NPC map.
+        # Windows still runs the full package and launcher checks separately.
+        from tools.map_editor import saved_room_package as saved
+        import hashlib
+        import json
+        identity = dict(format="dw1mod", format_version=1, id="test.brook-path", name="Brook Path",
+                        version="1.0.0", author="Private QA", description="Regression test",
+                        game=dict(region="USA", serial="SLUS_010.32"))
+
+        def capture(path):
+            return saved._capture_saved_room_sources(path, manifest_identity=identity,
+                                                     original_target=None, scratch=None)
+
+        path = reopened.room_project_path
+        _, sources, hashes, *_ = capture(path)
+        key = next(name for name in sources if name.endswith("/npc_population.json"))
+        aliases = packages.build_vanilla_room_species_aliases(root)
+        population = json.loads(sources[key].read_bytes())
+        self.assertEqual([n["species_id"] for n in population["npcs"]], [31, 30])
+        for model, chosen in aliases.items():
+            with self.subTest(export_model=model):
+                population["npcs"][0]["species_id"] = model
+                data = json.dumps(population).encode()
+                resolved = packages._models(data, aliases)
+                population["npcs"][0]["species_id"] = chosen
+                self.assertEqual(json.loads(resolved), population)
+                self.assertEqual(data != resolved, model != chosen)
+                self.assertEqual(packages._models(resolved, aliases), resolved)
+
+        staged = []
+
+        def write_archive(*args, **kwargs):
+            _, files, archive_hashes, _, _, verify_sources = capture(path)
+            self.assertEqual([name for name in files if files[name] != sources[name]], [key])
+            data = files[key].read_bytes()
+            self.assertEqual(archive_hashes[key], hashlib.sha256(data).hexdigest())
+            self.assertEqual([k for k in hashes if hashes[k] != archive_hashes[k]], [key])
+            self.assertEqual([n["species_id"] for n in json.loads(data)["npcs"]], [151, 30])
+            staged.append(files[key])
+            verify_sources()
+            old = sources[key].read_bytes()
+            try:
+                sources[key].write_bytes(old + b" ")
+                with self.assertRaisesRegex(ValueError, "changed"):
+                    verify_sources()
+            finally:
+                sources[key].write_bytes(old)
+
+        with patch.object(packages.original, "export_project_package", side_effect=write_archive):
+            packages.export_project_package(path, home / "playable.dw1mod", artifact_kind="playable_mod",
+                                            filesystem_root=root, artwork_rights_confirmed=True)
+        self.assertEqual(len(staged), 1)
+        self.assertFalse(staged[0].exists())
+        self.assertIsNone(packages._export.get())
+        self.assertEqual(capture(path)[2], hashes)
+        self.assertEqual(before, {p: p.read_bytes() for p in path.parent.rglob("*.json")})
 
 
 if __name__ == "__main__":

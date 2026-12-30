@@ -51,14 +51,15 @@ def rebuild(exe, *, test2=False):
                         "vanilla_script_interaction_proof", "application_interaction_proof",
                         "new_map_wizard", "project_sharing", "npc_spawn_inspector",
                         "npc_spawn_interaction_proof", "standalone_visual_proof",
-                        "foreground_wizard_interaction_proof", "interaction_proof_support",
+                        "foreground_wizard_interaction_proof", "interaction_proof_support", "layout_persistence_proof",
                         "visual_composer_session", "single_map_exchange", "single_map_dialog", "editor_test_content_build",
-                        "item_spawn_tool", "play_feedback", "npc_conversation"))
+                        "item_spawn_tool", "play_feedback", "npc_conversation", "community_project_package"))
     else:
         modules.append("event_field_interaction_proof")
     aliases = {"single_map_dialog": "single_map_exchange", "play_feedback": "test_start_feedback"}
     for source_name in modules:
-        core = source_name in ("qt_test_room_session", "visual_composer_session", "single_map_exchange", "editor_test_content_build")
+        core = source_name in ("qt_test_room_session", "visual_composer_session", "single_map_exchange", "editor_test_content_build",
+                               "community_project_package")
         prefix = "tools.map_editor." if core else "tools.map_editor.qt."
         name = aliases.get(source_name, source_name)
         module = prefix + name

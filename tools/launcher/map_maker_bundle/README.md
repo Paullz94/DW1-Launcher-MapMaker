@@ -1,4 +1,4 @@
-# Studio R36 preview
+# Studio R38 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -53,9 +53,13 @@ Select a friendly NPC with a simple conversation. The Conversation panel shows h
 
 For the private conversation test use an empty Plain map with room for a friendly NPC near Player Spawn. The test saves a two-branch conversation and imports it twice as a single map. It checks that each copy reads and writes its own progress flag. The editable project import must preserve the complete event. To check the runtime separately, speak to the NPC twice and again after leaving and returning to the map.
 
-### Model variants in Play
+### Model variants in Play and launcher packages
 
-For the isolated expansion test, the room entry script uses the disc's existing model mapping for friendly NPCs. Some model names occur twice on the disc. Older or imported maps can refer to a different variant from the one selected by the map writer. R36 resolves the model during the test build and keeps the project as authored. This change is scoped to Play. The regression test compares the model loading and placement instructions for all 180 IDs in the supported US input. It also checks that leaving the compiler restores the previous context after an exception.
+For the isolated expansion test, the room entry script uses the disc's existing model mapping for friendly NPCs. Some model names occur twice on the disc. Older or imported maps can refer to a different variant from the one selected by the map writer. R36 resolves the model during the test build and keeps the project as authored. The regression test compares the model loading and placement instructions for all 180 IDs in the supported US input. It also checks that leaving the compiler restores the previous context after an exception.
+
+A playable launcher package resolves the same friendly models when the export uses the local game files. Export an older map again and install the new revision. Select a test profile and check the version before pressing Play. A profile can keep an earlier revision enabled. The editor stages a temporary copy of the affected population file and checks the original project for concurrent edits. Editable packages and single maps keep the author's model IDs. Scheduled populations have a separate compiler. Combat encounters still require a matching source.
+
+The layout diagnostic opens a second window from the saved preferences and requests a single close. It checks that the window actually disappears, its tasks finish and its preferences can be read again within the existing deadline. The report field `second_close_deferred` distinguishes a pending close from an immediate one.
 
 ## Item schedules and Play storage
 
@@ -79,6 +83,17 @@ python tools/launcher/map_maker_bundle/verify_play_session.py $Log --room 256 --
 ```
 
 Omit `--via` for a test without a return trip. The script reads the first actor sample, the exit and return destinations and the creation of the map title. Read the actual title and conversation text in the game. Keep logs private.
+
+### Launcher trip with two guides
+
+For the installed test use a new profile and the launcher package. Use the first two friendly NPC positions for the guides. Enter the test room from the original map. Complete the first conversation twice and the second once. Walk back to the original map, re-enter and speak to the first guide once more. Check the visible text at every step. Choose the log for that game session and pass both model IDs as resolved for the room. These example IDs are for the private Brook Path fixture.
+
+```powershell
+$Log = Get-ChildItem "$env:LOCALAPPDATA/DW1Extended/logs/game-*.log" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+python tools/launcher/map_maker_bundle/verify_launcher_trip.py $Log.FullName --room 256 --via 0 --models 151 30
+```
+
+The check requires both model loads on each arrival, the title registration, the exit destination and paired conversation starts and completions in order. It cannot confirm what appeared on screen or the content of a memory card. Keep these logs private.
 
 ## Private Windows checks
 

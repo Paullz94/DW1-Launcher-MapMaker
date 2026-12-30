@@ -1,3 +1,11 @@
+# Studio R38
+
+The [Dutch test report](R38-Testverslag.md) covers the R37 launcher export fix for friendly NPCs and the R38 check for deferred shutdown after layout restoration. For existing installed maps, export and install a new revision and check which revision is active in your profile. See the [build and test instructions](../../tools/launcher/map_maker_bundle/README.md).
+
+The private R38 Windows ZIP SHA-256 is `84e02bdf641a4a7a565eb7bdcb320999acf4bd1bb8cb30499fd6012fae4448c2`.
+
+---
+
 # Studio R36
 
 The [Dutch test report](R36-Testverslag.md) covers the restored friendly NPC, a repeat conversation across a return trip and the checks for all 180 model IDs. The [build instructions](../../tools/launcher/map_maker_bundle/README.md) include a private Play log check. The model adjustment applies to isolated editor tests. Launcher exports are unchanged.
