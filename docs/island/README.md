@@ -1,3 +1,13 @@
+# Studio R31
+
+The [Dutch test report](R31-Testverslag.md) covers the project import fix, title rendering, test coverage and outstanding limitations. Follow the [build instructions](../../tools/launcher/map_maker_bundle/README.md) to create the paired preview.
+
+Play now requests the existing title renderer when testing expansion rooms with the supported US disc. Earlier portable builds could show the underlying original location during a transition into a custom map. Project names, saves and launcher profiles are unchanged. The first Play after updating can take several minutes.
+
+The private R31 Windows ZIP SHA-256 is `8601ed3ae6991f334f1ec78fd1007dfe49c676ff02a6978f460a377420ff5a8d`.
+
+---
+
 # Studio R30
 
 See the [Dutch test report](R30-Testverslag.md) and [build instructions](../../tools/launcher/map_maker_bundle/README.md).

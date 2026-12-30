@@ -1,4 +1,4 @@
-# Studio R30 preview
+# Studio R31 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -40,9 +40,16 @@ $Filesystem = "<imported US filesystem>"
 $PlainMap = "<your own plain .dw1map>"
 python tools/launcher/map_maker_bundle/verify_exchange.py $Editor $Filesystem --all --plain-map $PlainMap -v
 python tools/launcher/map_maker_bundle/verify_dialogue.py $Editor $Filesystem --all -v
+python tools/launcher/map_maker_bundle/verify_titles.py $Editor $Filesystem -v
 ```
 
 Without `--all`, the first suite edits a sample of five original maps and the second checks one bounded text box on each applicable map. The full suites compare all 241 original maps after editing and reimport, and check 4,227 map-specific dialogue references covering 2,490 distinct byte ranges. The script tests exercise the underlying reader and writer on isolated copies. They do not enable new editing commands or change the game's data.
+
+## Test map names
+
+The portable US editor requests the bundled title renderer for isolated Play sessions with expansion rooms. The option participates in the build fingerprint and the original compiler checks the disc font and native callbacks. Existing explicit settings and original-only tests retain their current plans. The retail font can display a substitute for missing characters.
+
+For a gameplay check, start an expansion map with a bidirectional link to an original map. Walk through both exits. Verify the destination after the return journey as well as the title during loading. The font tests alone cannot verify the rendered name.
 
 ## Private Windows checks
 
