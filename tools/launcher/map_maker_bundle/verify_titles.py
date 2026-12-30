@@ -27,7 +27,7 @@ class PlayTitle(unittest.TestCase):
 
     def test_expansion(self):
         selected = self.selected(self.plan)
-        self.assertEqual(dict(selected.configuration), dict(self.plan.configuration, editor_expansion_titles=True))
+        self.assertEqual(dict(selected.configuration), dict(self.plan.configuration, editor_expansion_titles=True, editor_event_titles=1))
         self.assertNotIn("editor_expansion_titles", self.plan.configuration)
         self.assertIs(self.content.editor_content_build_plan.__globals__["_editor_content_plan"],
                       self.content._editor_content_plan)
@@ -46,6 +46,47 @@ class PlayTitle(unittest.TestCase):
         for flag in (True, False):
             plan = replace(self.plan, configuration=dict(self.plan.configuration, editor_expansion_titles=flag))
             self.assertIs(self.selected(plan), plan)
+
+    def test_event_font_is_scoped(self):
+        content = self.content
+        plan = self.selected(self.plan)
+        context = SimpleNamespace(plan=plan)
+        exe = disc / "SLUS_010.32"
+        def prepare(compiler, context):
+            self.assertIsNone(content._event_font(self.plan, exe))
+            self.assertEqual(content._event_font(context.plan, exe).source_sha256, content.USA_EXECUTABLE_SHA256)
+            raise RuntimeError("interrupted")
+        stage = content._with_event_font(prepare, 0)
+        with self.assertRaisesRegex(RuntimeError, "interrupted"):
+            stage(None, context)
+        self.assertIsNone(content._event_font(plan, exe))
+
+    def test_event_receipt(self):
+        content = self.content
+        plan = self.selected(self.plan)
+        details = dict(ordinary_loading_title_count=1,
+                       ordinary_loading_font_source_sha256=content.USA_EXECUTABLE_SHA256,
+                       runtime_ready=False)
+        self.assertIs(content._editor_receipt(self.plan, details, 1), details)
+        result = content._editor_receipt(plan, details, 1)
+        self.assertEqual(result, dict(editor_loading_title_count=1, runtime_ready=False))
+        self.assertIn("ordinary_loading_title_count", details)
+        for changed in (dict(ordinary_loading_title_count=2), dict(ordinary_loading_title_count=True),
+                        dict(ordinary_loading_font_source_sha256="bad"), dict(editor_loading_title_count=1)):
+            with self.assertRaises(ValueError):
+                content._editor_receipt(plan, {**details, **changed}, 1)
+
+    def test_mixed_map_sources(self):
+        content = self.content
+        context = SimpleNamespace(plan=self.selected(self.plan))
+        metadata = dict(rooms=[{}], ordinary_loading_title_count=1,
+                        ordinary_loading_font_source_sha256=content.USA_EXECUTABLE_SHA256)
+        bundle = dict(payloads={}, metadata=metadata)
+        with patch.object(content, "_normalize", return_value=bundle):
+            checked = content._normalized_inputs(None, context, None, None)
+        self.assertIs(checked["payloads"], bundle["payloads"])
+        self.assertEqual(checked["metadata"], dict(rooms=[{}], editor_loading_title_count=1))
+        self.assertNotIn("editor_loading_title_count", metadata)
 
     def test_disc_font(self):
         from tools.map_editor import map_loading_title_layout as layout

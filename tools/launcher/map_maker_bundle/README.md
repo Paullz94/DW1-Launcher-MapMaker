@@ -1,4 +1,4 @@
-# Studio R34 preview
+# Studio R35 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -64,6 +64,17 @@ Keep enough space on the test drive for the build and the existing 2 GiB reserve
 The portable US editor requests the bundled title renderer for isolated Play sessions with expansion rooms. The option participates in the build fingerprint and the original compiler checks the disc font and native callbacks. Existing explicit settings and original-only tests retain their current plans. The retail font can display a substitute for missing characters.
 
 For a gameplay check, start an expansion map with a bidirectional link to an original map. Walk through both exits. Verify the destination after the return journey as well as the title during loading. The font tests alone cannot verify the rendered name.
+
+### Verifying a private session
+
+For the Brook Path check use one stationary NPC with an expansion progress branch. Add a second NPC with a single greeting for the second run. After the map loads, press F3 to capture an actor count. F4 cycles through the actors. Check their positions, speak to both characters and use both exits. Close the game and run the following command before starting another test. Replace the map numbers and expected count for your own test. Include the player and partner in the count.
+
+```powershell
+$Log = Join-Path $env:LOCALAPPDATA 'DW1Extended Map Maker/test-session/game.log'
+python tools/launcher/map_maker_bundle/verify_play_session.py $Log --room 256 --actors 4 --via 0
+```
+
+Omit `--via` for a test without a return trip. The script reads the first actor sample, the exit and return destinations and the creation of the map title. Read the actual title and conversation text in the game. Keep logs private.
 
 ## Private Windows checks
 

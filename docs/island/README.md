@@ -1,3 +1,11 @@
+# Studio R35
+
+The [Dutch test report](R35-Testverslag.md) covers the restored loading title for an event map and a discrepancy between the NPC variant in the map and its entry script. See the [build instructions](../../tools/launcher/map_maker_bundle/README.md) for private session checks.
+
+The private R35 Windows ZIP SHA-256 is `cfa39c2f490c5fe5eb5b69c2e8af436a822db8839cc778e17ac18fdba3ad9683`.
+
+---
+
 # Studio R34
 
 The [Dutch test report](R34-Testverslag.md) covers NPC conversations, progress flags and private checks. See the [build instructions](../../tools/launcher/map_maker_bundle/README.md) to reproduce them.

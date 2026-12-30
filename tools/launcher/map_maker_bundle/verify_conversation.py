@@ -183,6 +183,34 @@ class SavedBranches(unittest.TestCase):
         self.assertEqual(reopened.events, room.events)
         check(reopened)
 
+        # These tests cover the generated entry instructions only. Check
+        # actor creation independently in Play with the F3 / F4 overlay.
+        from tools.map_editor.owned_npc_script_source import compile_owned_npc_script_source
+        from tools.map_editor.vanilla_script_section_decoder import decode_known_script_section
+
+        def check_entry(doc, species):
+            built = compile_owned_npc_script_source(doc.room_project_path, prefix=bytes(2), filesystem_root=root)
+            offset = built.metadata["room_entry_offset"]
+            instructions = decode_known_script_section(built.data[offset:], base_offset=offset)
+            actual = []
+            for op in instructions:
+                if op.kind == "jump":
+                    self.assertEqual(op.args, (op.offset + op.size,))
+                else:
+                    actual.append((op.kind, op.args))
+            expected = []
+            for slot, model in enumerate(species):
+                expected.append(("load_digimon_model", (model,)))
+                expected.append(("set_digimon", (model, slot, 0)))
+            self.assertEqual(actual, expected + [("return_script", ())])
+
+        check_entry(reopened, [31])
+        other_key = reopened.add_npc(30, world_position=(650, 0, -50))
+        greeting = dialogue.with_simple_conversation(None, speaker=other_key, name="East", text="East gate.")
+        reopened.update_event_flow(other_key, greeting)
+        reopened.save()
+        check_entry(opened(reopened.room_project_path), [31, 30])
+
 
 if __name__ == "__main__":
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
