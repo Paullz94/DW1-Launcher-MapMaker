@@ -1,4 +1,4 @@
-# Studio R54 preview
+# Studio R57 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -148,6 +148,20 @@ python tools/launcher/map_maker_bundle/verify_launcher_trip.py $Log.FullName --r
 ```
 
 The check requires both model loads on each arrival, the title registration, the exit destination and paired conversation starts and completions in order. It cannot confirm what appeared on screen or the content of a memory card. Keep these logs private.
+
+### Continue from a custom room
+
+Keep a separate test profile and test memory card. After the trip with both guides, use Sleep and Save and go in the custom room. Close the game and keep that first log as `$SaveLog`. Launch the same profile again and use Continue. Talk to the first guide, leave through the original map and return through the same warp. Finish a conversation with the first guide and then the second. Wait until control returns to the player before closing the game.
+
+```powershell
+python tools/launcher/map_maker_bundle/verify_launcher_resume.py $SaveLog.FullName $ContinueLog.FullName --room 256 --via 0 --models 151 30
+```
+
+This checks the private two-guide fixture, where the source warp matches the previous warp in the save. The checker compares the slot, map identity, exit, warp, checksum, fingerprint and committed progress revision. It expects two guide models in order, followed by complete conversations and a return trip. Confirm the dialogue and visible titles separately in the game. Keep both logs private.
+
+### Launcher profile changes
+
+A selected profile appears in the library as soon as the settings are saved. Package checks run in the background. If the launcher cannot save the selection, the selector returns to the current profile. If the subsequent check fails, press F5 or choose Refresh before playing or changing enabled mods. Names with literal numbers keep their own menu entries, even if several profiles share a name.
 
 ### Launcher trip with one boss
 

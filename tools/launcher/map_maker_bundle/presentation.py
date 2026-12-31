@@ -19,6 +19,12 @@ def install(root):
     app = launcher / "app.py"
     source = app.read_text(encoding="utf-8")
     changes = {
+        '            label = f"{profile.name} ({occurrences[profile.name]})"':
+            '''            label = f"{profile.name} ({occurrences[profile.name]})"
+            # Leave literal names such as "Trial (1)" available to their owners.
+            while label in counts:
+                occurrences[profile.name] += 1
+                label = f"{profile.name} ({occurrences[profile.name]})"''',
         "command = editor_command()": "command = editor_command(self.snapshot.game)",
         "            self.mod_tree.selection_set(retained)": """            self.mod_tree.selection_set(retained)
             self.mod_tree.focus(retained[0])
@@ -34,8 +40,48 @@ def install(root):
         label = f"Mod  ({count} of {total})" if terms else f"Mod  ({total})"
         self.mod_tree.heading("name", text=label)
         has_visible_rows = count > 0""",
-        "from .ui_style import COLORS": "from .island_launcher import profile_hint, COLORS",
-        "        self._build_ui()": "        self._build_ui()\n        from .island_launcher import finish\n        finish(self)",
+        "from .ui_style import COLORS": "from .island_launcher import choose_profile, show_profile, profile_hint, COLORS",
+        """    def _profile_selected(self, _event=None) -> None:
+        if self._busy or self.processes.is_running('game'):return
+        profile_id = self._profile_label_to_id.get(self.profile_var.get())
+        if profile_id is None:
+            return
+        try:
+            self.controller.select_profile(profile_id)
+        except Exception as exc:
+            self._show_error("Profile change failed", str(exc), exc)
+            return
+        self.refresh_async()""": """    def _profile_selected(self, _event=None) -> None:
+        choose_profile(self)""",
+        """        self.refresh_async()
+
+    def _selected_package(self):""": """        show_profile(self, profile)
+
+    def _selected_package(self):""",
+        '                    self.snapshot = value.result()\n                except Exception as exc:':
+            """                    self.snapshot = value.result()
+                    self._refresh_failed = False
+                except Exception as exc:
+                    self._refresh_failed = True
+                    from dataclasses import replace
+                    self.snapshot = replace(self.snapshot, mod_statuses={
+                        str(row.path): "Check failed" for row in self.snapshot.inventory
+                    })""",
+        "                    self.startup_profiler.mark(\"background_refresh_completed\")":
+            """                    if self._refresh_failed:
+                        self.status_label.configure(text="Check failed. Press F5 to retry.")
+                    self.startup_profiler.mark("background_refresh_completed")""",
+        "if free and(self.snapshot.game is None or self.snapshot.runtime_ready or available)":
+            "if free and (self.snapshot.game is None or (not self._refresh_failed and (self.snapshot.runtime_ready or available)))",
+        "    def play(self) -> None:": """    def play(self) -> None:
+        if self._refresh_failed:
+            self.status_label.configure(text="Check failed. Press F5 before starting the game.")
+            return""",
+        "    def _toggle_selected_mod(self, _event=None) -> None:": """    def _toggle_selected_mod(self, _event=None) -> None:
+        if self._refresh_failed:
+            self.status_label.configure(text="Check failed. Press F5 before changing mods.")
+            return""",
+        "        self._build_ui()": "        self._refresh_failed = False\n        self._build_ui()\n        from .island_launcher import finish\n        finish(self)",
         "Choose your Digimon World disc image.": "Select your US Digimon World disc image (.cue).",
         "The Map Editor can stay open.": "Map Maker can stay open.",
         "Click a mod to see what it adds.": "Search by name, author or version. Press Enter to select a result and Esc to clear the search.",

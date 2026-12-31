@@ -39,6 +39,132 @@ class LauncherChecks(unittest.TestCase):
             time.sleep(.01)
         self.fail("Launcher did not finish refreshing")
 
+    def test_failed_selection_restores_actual_profile(self):
+        from unittest.mock import patch
+        app = self.launcher
+        previous = app.profile_var.get()
+        profile = app.controller.create_profile("Read only")
+        app.snapshot = app.controller.load_cached_snapshot()
+        app._render_snapshot()
+        saved = app.snapshot.settings.selected_profile_id
+        app.profile_var.set(next(label for label, key in app._profile_label_to_id.items()
+                                 if key == profile.profile_id))
+        with patch.object(app.controller, "select_profile", side_effect=PermissionError("read only")):
+            app.profile_combo.event_generate("<<ComboboxSelected>>")
+        self.assertEqual(self.errors.pop(), "Profile change failed - read only")
+        self.assertEqual(app.profile_var.get(), previous)
+        self.assertEqual(app.controller.settings_store.load().selected_profile_id, saved)
+
+    def test_profile_rows_during_refresh(self):
+        from dataclasses import replace
+        from threading import Event
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from tools.launcher.mod_registry import ModInventoryEntry
+        app = self.launcher
+        profile = app.controller.create_profile("Play test")
+        app.controller.set_mod_enabled(profile.profile_id, "sample", True,
+                                       version="1.0.0", package_sha256="a" * 64)
+        path = app.controller.paths["mods"] / "Sample.DW1mod"
+        manifest = SimpleNamespace(mod_id="sample", name="Sample", description="Sample", author="Tester",
+                                   version="1.0.0")
+        entry = ModInventoryEntry(path, SimpleNamespace(manifest=manifest, package_sha256="a" * 64), None)
+        app.snapshot = replace(app.controller.load_cached_snapshot(), inventory=(entry,))
+        app._render_snapshot()
+        app.mod_query.set("sample")
+        app.mod_tree.selection_set(str(path))
+        self.window.update()
+        self.assertEqual(app.mod_tree.set(str(path), "enabled"), "Off")
+        release = Event()
+
+        def refresh():
+            if not release.wait(5):
+                raise TimeoutError("Test did not release background refresh")
+            return replace(app.controller.load_cached_snapshot(), inventory=(entry,))
+
+        with patch.object(app.controller, "refresh", side_effect=refresh):
+            try:
+                app.profile_var.set("Play test")
+                app.profile_combo.event_generate("<<ComboboxSelected>>")
+                self.window.update()
+                self.assertTrue(app._busy)
+                self.assertTrue(app.play_button.instate(["disabled"]))
+                self.assertEqual(app.mods_summary.cget("text"), "1 mod enabled")
+                self.assertEqual(app.mod_tree.set(str(path), "enabled"), "On")
+                self.assertEqual(app.mod_tree.selection(), (str(path),))
+                details = app.detail_text.get("1.0", "end")
+                self.assertNotIn("Vanilla keeps mods off", details)
+                self.assertNotIn("Press Space", details)
+                self.assertIn("Checking…", details)
+            finally:
+                release.set()
+                self.settle()
+        self.assertEqual(app.snapshot.settings.selected_profile_id, profile.profile_id)
+        self.assertIn("Press Space", app.detail_text.get("1.0", "end"))
+        self.assertEqual(app.mod_query.get(), "sample")
+        self.assertEqual(app.mod_tree.set(str(path), "enabled"), "On")
+
+    def test_failed_refresh_then_retry(self):
+        from unittest.mock import patch
+        app = self.launcher
+        profile = app.controller.create_profile("Refresh test")
+        app.snapshot = app.controller.load_cached_snapshot()
+        app._render_snapshot()
+        with patch.object(app.controller, "refresh", side_effect=OSError("test read error")):
+            app.profile_var.set("Refresh test")
+            app.profile_combo.event_generate("<<ComboboxSelected>>")
+            self.settle()
+        self.assertEqual(self.errors.pop(), "Launcher refresh failed - test read error")
+        self.assertEqual(app.snapshot.settings.selected_profile_id, profile.profile_id)
+        self.assertEqual(app.profile_var.get(), "Refresh test")
+        self.assertIn("F5", app.status_label.cget("text"))
+        from dataclasses import replace
+        app.snapshot = replace(app.snapshot, game=object(), runtime_ready=True)
+        app._sync_control_states()
+        self.assertTrue(app.play_button.instate(["disabled"]))
+        with patch.object(app.executor, "submit") as submit:
+            app.play()
+            submit.assert_not_called()
+        self.assertFalse(app._busy)
+        self.assertTrue(app.refresh_mods_button.instate(["!disabled"]))
+        app.refresh_mods_button.invoke()
+        self.settle()
+        self.assertFalse(app._refresh_failed)
+        self.assertEqual(app.profile_var.get(), "Refresh test")
+
+    def test_profile_names_with_literal_numbers(self):
+        app = self.launcher
+        names = ("Trial", "Trial", "Trial (1)", "Trial (3)", "Trial (4)", "Trial")
+        created = [app.controller.create_profile(name) for name in names]
+        app.snapshot = app.controller.load_cached_snapshot()
+        app._render_snapshot()
+        values = app.profile_combo.cget("values")
+        self.assertEqual(len(values), len(set(values)))
+        for p in app.snapshot.profiles:
+            self.assertIn(p.profile_id, app._profile_label_to_id.values())
+        for p in (created[0], created[2], created[-1]):
+            label = next(k for k, v in app._profile_label_to_id.items() if v == p.profile_id)
+            app.profile_var.set(label)
+            app.profile_combo.event_generate("<<ComboboxSelected>>")
+            self.settle()
+            self.assertEqual(app.profile_var.get(), label)
+            self.assertEqual(app.controller.settings_store.load().selected_profile_id, p.profile_id)
+
+    def test_new_profile_and_busy_selection(self):
+        from unittest.mock import patch
+        app = self.launcher
+        with patch("tools.launcher.app.simpledialog.askstring", return_value="Map tests"):
+            app.create_profile()
+        self.assertTrue(app._busy)
+        self.assertEqual(app.profile_var.get(), "Map tests")
+        actual = app.controller.settings_store.load().selected_profile_id
+        self.assertEqual(app.snapshot.settings.selected_profile_id, actual)
+        app.profile_var.set("Vanilla")
+        app._profile_selected()
+        self.assertEqual(app.profile_var.get(), "Map tests")
+        self.settle()
+        self.assertEqual(app.controller.settings_store.load().selected_profile_id, actual)
+
     def test_first_disc(self):
         import os
         from types import SimpleNamespace

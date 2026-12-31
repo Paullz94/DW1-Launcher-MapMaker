@@ -123,6 +123,10 @@ def finish(app):
 
 
 def profile_hint(app, entry):
+    if app._busy and entry is not None and app.snapshot.mod_statuses.get(str(entry.path)) == "Checking…":
+        return "Wait for the profile check to finish before changing mods."
+    if app._refresh_failed:
+        return "Press F5 to check the mod list again before changing it."
     if entry is not None and entry.package is None:
         return "Unavailable. Check the package details below."
     if app.snapshot.settings.selected_profile_id == "vanilla":
@@ -135,3 +139,40 @@ def profile_hint(app, entry):
     state = app.mod_tree.set(selection[0], "enabled")
     return "On in this profile. Press Space to turn off." if state == "On" else (
         "Off in this profile. Press Space to turn on.")
+
+
+def show_profile(app, profile):
+    """Reflect a successful selection while the disc and packages are rechecked."""
+    from dataclasses import replace
+    previous = app.snapshot
+    profiles = previous.profiles
+    if not any(row.profile_id == profile.profile_id for row in profiles):
+        profiles = (*profiles, profile)
+    app.snapshot = replace(previous, profiles=profiles,
+                           settings=replace(previous.settings, selected_profile_id=profile.profile_id),
+                           mod_statuses={str(entry.path): "Checking…" for entry in previous.inventory})
+    app.refresh_async()
+    app._render_snapshot()
+
+
+def restore_profile(app):
+    current = app.snapshot.settings.selected_profile_id
+    app.profile_var.set(next((label for label, key in app._profile_label_to_id.items()
+                              if key == current), ""))
+
+
+def choose_profile(app):
+    """Tk updates the displayed label before asking the controller to save it."""
+    key = app._profile_label_to_id.get(app.profile_var.get())
+    profile = next((p for p in app.snapshot.profiles if p.profile_id == key), None)
+    if (profile is None or app._busy or app._awaiting_game_exit
+            or app.processes.is_running("game")):
+        restore_profile(app)
+        return
+    try:
+        app.controller.select_profile(key)
+    except Exception as exc:
+        restore_profile(app)
+        app._show_error("Profile change failed", str(exc), exc)
+        return
+    show_profile(app, profile)
