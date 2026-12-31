@@ -61,6 +61,16 @@ def _repeated_section(workspace, section):
 
 
 class VanillaEditorPage(original.VanillaEditorPage):
+    def autosave(self):
+        # Manual Save commits in-progress input. A timer must let the user
+        # finish or cancel it first, even if an earlier edit is already dirty.
+        assets = getattr(self, "asset_comparison", None)
+        if (getattr(getattr(self, "item_spawn_tool", None), "pending", False)
+                or getattr(assets, "pending_fields", ())
+                or getattr(getattr(assets, "colors", None), "pending", False)):
+            return False
+        return super().autosave()
+
     @property
     def saves(self):
         # Original maps save synchronously. Their save() checks builds.busy,

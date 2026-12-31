@@ -1,4 +1,4 @@
-# Studio R57 preview
+# Studio R59 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -14,6 +14,7 @@ python -I tools/launcher/map_maker_bundle/verify_package.py "../DW1-Island/Map M
 python tools/launcher/map_maker_bundle/verify_recovery.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python tools/launcher/map_maker_bundle/verify_preparation.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python tools/launcher/map_maker_bundle/verify_lifetimes.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
+python tools/launcher/map_maker_bundle/verify_autosave.py "../DW1-Island/Map Maker/DW1MapMaker.exe"
 python tools/launcher/map_maker_bundle/verify_items.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
 python -I -B tools/launcher/map_maker_bundle/verify_launcher.py ../DW1-Island -v
 python tools/launcher/map_maker_bundle/verify_ui.py "../DW1-Island/Map Maker/DW1MapMaker.exe" -v
@@ -24,6 +25,10 @@ python tools/launcher/map_maker_bundle/verify_navigation.py "../DW1-Island/Map M
 ## Map layers and catalog refresh
 
 Open a map and press **Ctrl+K**. Search for **layers npcs** to toggle the NPC overlay. On a custom map with foreground art, search for **foreground artwork**. Hidden or disabled actions stay out of search. The command triggers the existing menu action and checks that it is still available when the search closes.
+
+R59 defers automatic saves while a popup is active or original map item, property or colour edits are pending. It retries in ten seconds. The five settings and timer tests in `verify_autosave.py` use temporary homes. Settings over 4 KiB remain invalid. An explicit Save in the Autosave dialog can replace an unchanged, damaged regular file up to 1 MiB. Keep larger files for inspection and move them aside before reopening the dialog. These limits apply only to `autosave.json`.
+
+The two private autosave tests below use the interaction fixtures on temporary projects, with a shortened timer and a separate check for each map type. The original map test simulates three pending inspector states. The menu search check in `verify_lifetimes.py` replaces actions while a search is open and checks the chosen command before acceptance.
 
 Run `verify_panels.py` with the editor and an imported US filesystem to test the shortcuts and layout. Run `verify_lifetimes.py` with the pinned PySide version to check the Tools menu and the scene and asset trees. Four tests release 50 temporary objects each. The fifth opens ten temporary layer menus, exercises the wizard’s actual click handler, triggers the same action through search, checks its enabled state and verifies disposal at close. The offscreen Qt plugin may report that keyboard grabbing is unavailable.
 
@@ -91,6 +96,8 @@ python tools/launcher/map_maker_bundle/verify_exchange.py $Editor $Filesystem --
 python tools/launcher/map_maker_bundle/verify_dialogue.py $Editor $Filesystem --all -v
 python tools/launcher/map_maker_bundle/verify_titles.py $Editor $Filesystem -v
 python tools/launcher/map_maker_bundle/verify_panels.py $Editor $Filesystem
+python tools/launcher/map_maker_bundle/verify_autosave.py $Editor --filesystem $Filesystem --map original
+python tools/launcher/map_maker_bundle/verify_autosave.py $Editor --filesystem $Filesystem --map custom
 python tools/launcher/map_maker_bundle/verify_encounters.py $Editor $Filesystem $PlainMap --all -v
 python tools/launcher/map_maker_bundle/verify_conversation.py $Editor --root $Filesystem --map $PlainMap -v
 ```

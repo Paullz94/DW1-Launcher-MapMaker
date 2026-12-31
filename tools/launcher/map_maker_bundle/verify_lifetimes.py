@@ -22,6 +22,50 @@ class Lifetimes(unittest.TestCase):
         gc.collect()
         self.assertEqual(sum(r() is not None for r in refs), 0)
 
+    def test_search_survives_menu_rebuild_and_revalidates_selection(self):
+        from types import SimpleNamespace
+        from PySide6.QtCore import QEvent
+        from PySide6.QtWidgets import QMainWindow, QMenu, QStackedWidget
+        from tools.map_editor.qt.commands import CommandSearch
+
+        window = QMainWindow()
+        self.addCleanup(window.deleteLater)
+        window.resize(900, 600)
+        window.stack = QStackedWidget(window)
+        window.find_command = None
+        menus = {key: QMenu(key.title(), window) for key in ("file", "view", "test", "tools")}
+        window.studio = SimpleNamespace(advanced_picker=None, **menus)
+        menu = menus["tools"]
+        menu.addAction("Autosave")
+        save = menu.addAction("Save Changes")
+        save.setShortcut("Ctrl+S")
+        dialog = CommandSearch(window)
+        self.addCleanup(dialog.close)
+        dialog.show()
+        dialog.query.setText("save")
+        self.assertIs(dialog.matches[0], save)
+        dialog.query.setText("Ctrl + S")
+        self.assertEqual(dialog.matches, [save])
+        menu.clear()
+        self.app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        replacement = menu.addAction("Save Changes")
+        replacement.setShortcut("Ctrl+S")
+        dialog.choose()
+        self.assertTrue(dialog.isVisible())
+        self.assertEqual(dialog.matches, [replacement])
+        replacement.setText("Save as copy")
+        dialog.choose()
+        self.assertTrue(dialog.isVisible())
+        replacement.setEnabled(False)
+        dialog.choose()
+        self.assertTrue(dialog.isVisible())
+        self.assertEqual(dialog.matches, [])
+        replacement.setEnabled(True)
+        dialog.query.setText("copy")
+        dialog.choose()
+        self.assertIs(dialog.selected, replacement)
+        self.assertFalse(dialog.isVisible())
+
     def test_artwork_survives_menu_lookup_and_close(self):
         from types import SimpleNamespace
         from PySide6.QtCore import QTimer

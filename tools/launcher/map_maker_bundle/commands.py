@@ -112,7 +112,7 @@ class CommandSearch(QDialog):
         self.help.setWordWrap(True)
         for widget in (self.query, self.results, self.help):
             layout.addWidget(widget)
-        self.entries = list(available(window))
+        self.window_owner = window
         self.matches = []
         self.query.textChanged.connect(self.filter)
         self.query.returnPressed.connect(self.choose)
@@ -124,21 +124,28 @@ class CommandSearch(QDialog):
 
     def filter(self, text):
         terms = text.casefold().split()
+        query = " ".join(terms)
+        shortcut_query = query.replace(" ", "")
         self.results.clear()
         self.matches.clear()
         # Keep menu order for equally good matches. Direct title or path
         # matches beat aliases such as "project" on the generic import action.
-        groups = ([], [], [])
-        for title, path, action in self.entries:
+        # Menus can be rebuilt by background tasks while this dialog is open.
+        groups = ([], [], [], [], [])
+        for title, path, action in available(self.window_owner):
             shortcut = action.shortcut().toString()
             fields = f"{title} {path} {shortcut}".casefold()
             aliases = ALIASES.get(title.casefold(), "")
-            if all(word in title.casefold() for word in terms):
+            if query == title.casefold() or (shortcut and shortcut_query == shortcut.casefold()):
                 group = groups[0]
-            elif all(word in fields for word in terms):
+            elif title.casefold().startswith(query):
                 group = groups[1]
-            elif all(word in fields or word in aliases for word in terms):
+            elif all(word in title.casefold() for word in terms):
                 group = groups[2]
+            elif all(word in fields for word in terms):
+                group = groups[3]
+            elif all(word in fields or word in aliases for word in terms):
+                group = groups[4]
             else:
                 continue
             group.append((title, path, shortcut, action))
@@ -167,8 +174,15 @@ class CommandSearch(QDialog):
     def choose(self, *_):
         index = self.results.indexOfTopLevelItem(self.results.currentItem())
         if self.isVisible() and 0 <= index < len(self.matches):
-            self.selected = self.matches[index]
-            self.accept()
+            selected = self.matches[index]
+            row = self.results.currentItem()
+            for title, path, action in available(self.window_owner):
+                if action is selected and title == row.text(0) and path == row.text(1):
+                    self.selected = selected
+                    self.accept()
+                    return
+            self.filter(self.query.text())
+            self.help.setText("That command is no longer available. Review the updated results.")
 
 
 def search(window):
