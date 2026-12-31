@@ -1,7 +1,7 @@
 """Stack the existing panels beside the map on narrow displays."""
 from .base_editor_shell import *
 from . import base_editor_shell as original
-from PySide6.QtWidgets import QTreeWidgetItem
+from PySide6.QtWidgets import QApplication, QTreeWidgetItem
 
 
 class SceneRow(QTreeWidgetItem):
@@ -27,6 +27,12 @@ class EditorShell(original.EditorShell):
     _panel_keys = False
     _rail = None
     _moving_panels = False
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        setup = getattr(QApplication.instance(), "_paired_setup", None)
+        if setup is not None:
+            self.destroyed.connect(setup.map_closed)
 
     def _stack(self):
         # The stored triplet describes a wide window. Never persist the

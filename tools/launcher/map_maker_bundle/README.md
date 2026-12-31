@@ -1,4 +1,4 @@
-# Studio R52 preview
+# Studio R54 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -28,6 +28,12 @@ Open a map and press **Ctrl+K**. Search for **layers npcs** to toggle the NPC ov
 Run `verify_panels.py` with the editor and an imported US filesystem to test the shortcuts and layout. Run `verify_lifetimes.py` with the pinned PySide version to check the Tools menu and the scene and asset trees. Four tests release 50 temporary objects each. The fifth opens ten temporary layer menus, exercises the wizard’s actual click handler, triggers the same action through search, checks its enabled state and verifies disposal at close. The offscreen Qt plugin may report that keyboard grabbing is unavailable.
 
 The catalog now lists MAP and TFS files in one traversal per refresh. The index exists only during that call. The private disc suite compares the result with the original Test 2 catalog, tests file removal and replacement in a disposable library, and injects a directory read error to exercise the original fallback.
+
+### Object previews and long sessions
+
+R54 uses the imported texture data to draw static object reference layers. The editor reads visible rows, creates a separate lookup table for each palette used during that render and composites in draw order. The map compiler is unchanged. The two preview tests in `verify_package.py` cover clipping, visibility, invalid references, palette formats and blending. Pass `--all-layers` to the private `verify_disc.py` command below for a slower check of every available palette and both frame choices on all original maps. The default compares four maps. Each check requires identical pixels in both layers and identical object counts.
+
+The sixth lifetime test checks the style refresh. After ten map closures, the editor can clear Qt's retained style data while the map library is idle. If a map is open, still loading or being removed, a menu or modal dialog is active, or the window is closing, the editor defers the refresh until another closure. The test checks the current row, scroll position, focus, palette, font and rendered view.
 
 ### Navigation stress
 

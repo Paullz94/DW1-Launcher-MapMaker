@@ -29,6 +29,60 @@ class BundledModules:
 
 
 class ReleaseChecks(unittest.TestCase):
+    def test_reference_layer_blend_table(self):
+        from PIL import Image
+        from tools.map_editor import map_overlay_renderer as renderer
+        # Compare every source and destination byte, including rounding,
+        # clipping at 0 and 255 and the quarter-intensity mode.
+        ramp = bytes(range(256))
+        back = Image.frombytes("L", (256, 256), b"".join(bytes([v]) * 256 for v in ramp)).convert("RGB")
+        front = Image.frombytes("L", (256, 256), ramp * 256).convert("RGB")
+        for mode in range(4):
+            mixed = renderer._blend(back, front, mode)
+            expected = bytes(renderer.original._blend_channel(b, f, mode) for b in ramp for f in ramp)
+            for channel in mixed.split():
+                self.assertTrue(channel.tobytes() == expected, f"Blend mode {mode} differs")
+
+    def test_reference_layer_clipping_and_transparency(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from tools.map_editor import map_overlay_renderer as renderer
+
+        vram = renderer.PSXVRAM()
+        for row in range(256):
+            vram.upload_words(384, row, tuple((i * 4621 + row * 7) & 65535 for i in range(160)))
+        colors = (0, 0x8000, 0x7fff, 0xffff, 0x8001, 0x03e0, 0x001f, 0xf000)
+        for row in (480, 484, 486):
+            vram.upload_words(0, row, colors * 32)
+
+        def instance(x, y, flag=0, frames=(0,)):
+            return SimpleNamespace(pos_x=x, pos_y=y, flag=flag, animation_sprites=frames)
+
+        objects = SimpleNamespace(instances=[
+            instance(-3, -2), instance(0, 1), instance(4, 3), instance(14, 11),
+            instance(-50, 0), instance(1, 1, 1), instance(2, 2, 128),
+            instance(2, 2, frames=(-1, 0)), instance(5, 6, frames=(-1,)),
+        ])
+        room = SimpleNamespace(objects=objects)
+        floor = renderer.RGBImage(15, 12, bytes((i * 37) % 256 for i in range(15 * 12 * 3)))
+        with patch.object(renderer.original, "_load_map_texture_memory", return_value=vram):
+            for clut in (-1, 0, 15, 16):
+                for mode in range(5):
+                    objects.objects = [SimpleNamespace(width=11, height=9, clut=clut,
+                                                       uv_x=253, uv_y=251, transparency=mode)]
+                    for frame in ("first_drawable", "initial"):
+                        with self.subTest(clut=clut, mode=mode, frame=frame):
+                            expected = renderer.original.render_static_object_layers(floor, room, None, frame_mode=frame)
+                            actual = renderer.render_static_object_layers(floor, room, None, frame_mode=frame)
+                            self.assertEqual(actual, expected)
+            objects.instances = [instance(0, 0, frames=(1,))]
+            with self.assertRaisesRegex(ValueError, "invalid object"):
+                renderer.render_static_object_layers(floor, room, None)
+            objects.instances = [instance(0, 0)]
+            objects.objects[0].uv_x = 2048
+            with self.assertRaisesRegex(IndexError, "VRAM"):
+                renderer.render_static_object_layers(floor, room, None)
+
     def test_composer_invalid_parent_room(self):
         from tools.map_editor.visual_composer_session import VisualComposerFileSession
         with tempfile.TemporaryDirectory() as folder:

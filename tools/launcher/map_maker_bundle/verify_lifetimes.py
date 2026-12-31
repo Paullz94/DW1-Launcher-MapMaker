@@ -169,6 +169,52 @@ class Lifetimes(unittest.TestCase):
         del detached
         self.released(refs)
 
+    def test_style_refresh_only_between_maps(self):
+        from PySide6.QtTest import QTest
+        from PySide6.QtWidgets import QMainWindow, QTreeWidget, QTreeWidgetItem
+        from tools.map_editor.qt import theme
+
+        class MapMakerWindow(QMainWindow):
+            editor = None
+            closing = False
+            editor_loading = False
+            retired_editors = ()
+
+        theme.apply_theme(self.app)
+        setup = self.app._paired_setup
+        window = MapMakerWindow()
+        self.addCleanup(window.deleteLater)
+        rows = QTreeWidget(window)
+        window.setCentralWidget(rows)
+        for i in range(100):
+            QTreeWidgetItem(rows, [f"Room {i}"])
+        window.show()
+        rows.setCurrentItem(rows.topLevelItem(75))
+        rows.scrollToItem(rows.currentItem())
+        QTest.qWait(50)
+
+        def state():
+            return (window.grab().toImage(), rows.currentIndex().row(), rows.verticalScrollBar().value(),
+                    window.palette(), window.font(), self.app.styleSheet(), window.focusWidget())
+
+        before = state()
+        self.assertGreater(before[2], 0)
+        for _ in range(9):
+            setup.map_closed()
+        self.assertFalse(setup._refresh.isActive())
+        for field, busy in (("editor", object()), ("editor_loading", True),
+                            ("retired_editors", (object(),)), ("closing", True)):
+            setattr(window, field, busy)
+            setup.map_closed()
+            QTest.qWait(20)
+            self.assertFalse(setup._refresh.isActive())
+            self.assertGreaterEqual(setup._closed_maps, 10)
+            delattr(window, field)
+        setup.map_closed()
+        QTest.qWait(20)
+        self.assertEqual(setup._closed_maps, 0)
+        self.assertEqual(state(), before)
+
 
 if __name__ == "__main__":
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")

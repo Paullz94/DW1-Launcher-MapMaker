@@ -1,12 +1,44 @@
 """Desktop controls shared by the map canvas, inspectors and file dialogs."""
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer, Slot
 from PySide6.QtGui import QFontDatabase
-from PySide6.QtWidgets import QDialog, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton
 from .base_theme import *
 from . import base_theme
 
 
 class SetupStyle(QObject):
+    def __init__(self, application):
+        super().__init__(application)
+        self._closed_maps = 0
+        self._refresh = QTimer(self)
+        self._refresh.setSingleShot(True)
+        self._refresh.timeout.connect(self._refresh_between_maps)
+
+    @Slot()
+    def map_closed(self):
+        self._closed_maps += 1
+        if self._closed_maps >= 10:
+            # Let Qt finish deleting the page and its child controls first.
+            self._refresh.start(0)
+
+    @Slot()
+    def _refresh_between_maps(self):
+        app = QApplication.instance()
+        if (app is None or app.closingDown() or app.activeModalWidget()
+                or app.activePopupWidget() or not app.styleSheet()):
+            return
+        windows = [w for w in app.topLevelWidgets() if type(w).__name__ == "MapMakerWindow"]
+        if not windows or any(w.closing or w.editor is not None or w.editor_loading
+                              or w.retired_editors for w in windows):
+            return
+        # Qt 6.9 can retain style rules for destroyed combo boxes and their
+        # popup views. Refresh the application style's caches without changing
+        # the sheet or forcing every widget to receive a StyleChange event.
+        style = app.style()
+        style.unpolish(app)
+        style.polish(app)
+        self._closed_maps = 0
+
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Type.Show and type(obj).__name__ == "MapMakerWindow" and hasattr(obj, "studio"):
             from .commands import install

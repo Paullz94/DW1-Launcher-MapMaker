@@ -10,6 +10,25 @@ from verify_package import BundledModules
 
 
 class OriginalFiles(unittest.TestCase):
+    def compare_layers(self, workspace):
+        from tools.map_editor import map_overlay_renderer as renderer
+
+        for index in range(workspace.tfs.palette_count):
+            period = ("day", "evening", "night")[min(2, index)]
+            floor = workspace.time_backgrounds.get(period, workspace.base_pil)
+            image = renderer.RGBImage(floor.width, floor.height, floor.convert("RGB").tobytes())
+            for frame in ("first_drawable", "initial"):
+                with self.subTest(palette=index, frame=frame):
+                    args = image, workspace.map_file, workspace.tfs
+                    expected = renderer.original.render_static_object_layers(
+                        *args, palette_index=index, frame_mode=frame)
+                    actual = renderer.render_static_object_layers(
+                        *args, palette_index=index, frame_mode=frame)
+                    self.assertEqual(actual.stats, expected.stats)
+                    # Avoid printing any private image data on a failed comparison.
+                    self.assertTrue(actual.over_floor == expected.over_floor, "Over-floor image differs")
+                    self.assertTrue(actual.without_floor == expected.without_floor, "Isolated image differs")
+
     def test_single_catalog_pass_matches_import(self):
         from tools.map_editor import catalog, base_catalog
         from unittest.mock import patch
@@ -91,6 +110,8 @@ class OriginalFiles(unittest.TestCase):
                 workspace = VanillaWorkspace(filesystem_root=root, projects_root=home / "projects",
                                              map_id=map_id, catalog_entries=entries, registry_by_id=registry)
                 self.assertEqual(workspace.entry.map_id, map_id)
+                if all_layers or map_id in (0, 3, 53, 106):
+                    self.compare_layers(workspace)
                 self.assertIn("day", workspace.time_backgrounds)
                 for background in workspace.time_backgrounds.values():
                     self.assertGreater(min(background.size), 0)
@@ -349,8 +370,14 @@ class RepeatedSections(unittest.TestCase):
                     QTest.qWait(200)
 
 
+all_layers = False
+
+
 if __name__ == "__main__":
     exe, root = (Path(sys.argv.pop(1)).resolve() for _ in range(2))
+    if "--all-layers" in sys.argv:
+        sys.argv.remove("--all-layers")
+        all_layers = True
     sys.meta_path.insert(0, BundledModules(exe))
     with tempfile.TemporaryDirectory() as folder:
         home = Path(folder)
