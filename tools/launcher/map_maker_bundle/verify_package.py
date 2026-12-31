@@ -29,6 +29,58 @@ class BundledModules:
 
 
 class ReleaseChecks(unittest.TestCase):
+    def test_heater_profiles_preserve_archived_ids_and_crop_aware_footprint(self):
+        from tools.map_editor import native_scenery as scenery, winter_scenery
+        from tools.map_editor.native_scenery_finishes import finish_source
+        from tools.map_editor.native_object_scenery import HEATER, NATIVE_OBJECT_REPLACEMENTS
+
+        old = scenery.native_scenery_profile("slus_010_32_native_heater_v2")
+        self.assertEqual(NATIVE_OBJECT_REPLACEMENTS[old.profile_id], HEATER.profile_id)
+        self.assertEqual(old.source, HEATER.source)
+        self.assertEqual(old.size_px, HEATER.size_px)
+        self.assertNotEqual(old.png_sha256, HEATER.png_sha256)
+        profiles = [HEATER]
+        for treatment in ("bronze", "sooty", "rusty", "frosted"):
+            prefix = f"slus_010_32_native_heater_{treatment}_finish"
+            before = scenery.native_scenery_profile(prefix + "_v1")
+            after = scenery.native_scenery_profile(prefix + "_v2")
+            self.assertEqual(finish_source(before.profile_id), old.profile_id)
+            self.assertEqual(finish_source(after.profile_id), HEATER.profile_id)
+            self.assertEqual(before.display_name, after.display_name)
+            self.assertNotEqual(before.rgba_sha256, after.rgba_sha256)
+            profiles.append(after)
+        self.assertEqual(len({p.png_sha256 for p in profiles}), 5)
+        for profile in profiles:
+            digest = profile.png_sha256
+            self.assertEqual(scenery.scenery_depth_contact(digest), (35, 120))
+            self.assertEqual(winter_scenery.winter_ground_polygons(digest, (2, 1, 105, 126)),
+                             (((15, 112), (54, 111), (59, 119), (50, 124), (21, 124), (10, 119)),))
+        self.assertIsNone(winter_scenery.winter_ground_polygons("unknown", (0, 0, 105, 126)))
+
+    def test_scenery_palette_keeps_only_the_reviewed_entries(self):
+        from io import BytesIO
+        import numpy as np
+        from PIL import Image
+        from tools.map_editor import base_native_finish_palette as previous
+        from tools.map_editor.native_finish_palette import encode_indexed_finish
+
+        colours = np.arange(16 * 16 * 3, dtype=np.uint8).reshape((16, 16, 3))
+        alpha = np.full((16, 16), 255, dtype=np.uint8)
+        alpha[::2, ::2] = 0
+        for rgb in (colours, np.zeros_like(colours)):
+            before, _ = previous.encode_indexed_finish(rgb, alpha)
+            image, data = encode_indexed_finish(rgb, alpha)
+            self.assertEqual(image.tobytes(), before.tobytes())
+            with Image.open(BytesIO(data)) as decoded:
+                self.assertEqual(decoded.mode, "P")
+                self.assertEqual(len(decoded.getpalette()), 56 * 3)
+                self.assertEqual(decoded.info["transparency"], 55)
+                self.assertEqual(decoded.convert("RGBA").tobytes(), image.tobytes())
+                self.assertEqual(image.getchannel("A").tobytes(), alpha.tobytes())
+        alpha[0, 0] = 127
+        with self.assertRaisesRegex(ValueError, "opaque or transparent"):
+            encode_indexed_finish(colours, alpha)
+
     def test_reference_layer_blend_table(self):
         from PIL import Image
         from tools.map_editor import map_overlay_renderer as renderer

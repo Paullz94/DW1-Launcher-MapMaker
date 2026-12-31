@@ -1,4 +1,4 @@
-# Studio R59 preview
+# Studio R61 preview
 
 The public Test 2 archive supplies the editor, runtime and launcher. This patch updates the interface, workflow and runtime integration and keeps the original map, profile and game data formats. No game files are bundled. Do not copy these files into an existing installation.
 
@@ -34,6 +34,10 @@ Run `verify_panels.py` with the editor and an imported US filesystem to test the
 
 The catalog now lists MAP and TFS files in one traversal per refresh. The index exists only during that call. The private disc suite compares the result with the original Test 2 catalog, tests file removal and replacement in a disposable library, and injects a directory read error to exercise the original fallback.
 
+### Scenery library
+
+R61 writes the expected 56-entry PNG palette for scenery finishes and lifts. The Freezeland heater and its four colour treatments have new versioned profiles for the bundled renderer. Their original disc source, size, depth contact and ground footprint are preserved. Existing IDs and fingerprints remain available for saved references. Regeneration of an older image still requires an exact match to its original fingerprint. The patch does not migrate or replace images in existing projects.
+
 ### Object previews and long sessions
 
 R54 uses the imported texture data to draw static object reference layers. The editor reads visible rows, creates a separate lookup table for each palette used during that render and composites in draw order. The map compiler is unchanged. The two preview tests in `verify_package.py` cover clipping, visibility, invalid references, palette formats and blending. Pass `--all-layers` to the private `verify_disc.py` command below for a slower check of every available palette and both frame choices on all original maps. The default compares four maps. Each check requires identical pixels in both layers and identical object counts.
@@ -47,6 +51,12 @@ For a longer test with a private disc library, use the Windows interaction scena
 The published Test 2 archive omits 555 standard library files listed in its RuntimeKit manifest. The build downloads the [official CPython 3.14.10 Windows x64 embeddable distribution](https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip). To build offline, pass the path to this ZIP as the third argument to upgrade.py. The builder checks the archive SHA-256, each missing file and the complete 6,812-file runtime inventory. The original manifest, Python license and launcher's verification remain intact.
 
 For a separate private test, run `python tools/launcher/map_maker_bundle/verify_disc.py "../DW1-Island/Map Maker/DW1MapMaker.exe" "<path to the imported US filesystem>" -v`. The test uses a disposable editor home. It opens each of the 241 original maps in a temporary workspace. It checks the original map list, search and keyboard selection, opens map 0, verifies its warp endpoint and checks for blocked saves and stale files. It also checks the destination list width, follows its fourth warp to map 1 and checks read-only conversation text on map 88.
+
+For the private building test, run `python tools/launcher/map_maker_bundle/verify_building.py "<editor exe>" "<imported US filesystem>" "<path to rooms/id/room.json>"`. Use a small, trusted exterior test project with a single editable ground floor, a central spawn surrounded by clear space, no services and a spare room slot. The test copies the rooms and original map edits to a temporary workspace. It uses a locally verified fixed-view PNG as a stand-in for the building. It tests cancellation, automatic save deferral, placement, resizing, history, save, reopen, service collision compilation, two imports into the same project and removal. It never starts the game.
+
+Pass `--scenery` to the same building test to select all five heater entries from the library, place them, check their depth and footprints, undo and redo a placement and verify the assets and instances on reopening. The test also checks all five source files, the registry and placements after exporting and importing an editable map. This requires a room with clear ground visible between X = −550 and X = 1450, at Z = spawn Z − 600. Use an isolated copy of a trusted test project.
+
+Run `python tools/launcher/map_maker_bundle/verify_scenery.py "<editor exe>" "<imported US filesystem>"` with the matching Windows image libraries to test the first and repeated preview of each available source object. The stored checks include PNG bytes. Other platforms may use different compression or palette ordering, even with the same Pillow version. Do not update the recorded fingerprints to accommodate a different encoder. Add `--import-room "<room.json>"` to import all entries into one temporary copy of a trusted test room with a visual.json file. This can take several minutes because each import refreshes the project library.
 
 For a private two-way warp check, prepare a project with one original map and one custom room, each with a single free warp and a valid arrival. Run `python tools/launcher/map_maker_bundle/verify_warp_pair.py "../DW1-Island/Map Maker/DW1MapMaker.exe" "<imported US filesystem>" "<folder containing .dw1project>"`. The test uses a temporary copy. It compares both directions and checks that stale link and unlink requests leave the files unchanged.
 
