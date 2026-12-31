@@ -28,6 +28,124 @@ class BundledModules:
         exec(self.archive.extract(module.__name__), module.__dict__)
 
 
+class AssetIndexChecks(unittest.TestCase):
+    def setUp(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from tools.map_editor import asset_library_service as service
+
+        self.service = service
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        (self.root / "SLUS_010.32").write_bytes(b"fixture")
+        (self.root / "MAP").mkdir()
+        rows = []
+        for i in range(35):
+            stem = f"MAP/R{i:02}"
+            rows.append(SimpleNamespace(record=SimpleNamespace(filename=stem),
+                                        map_path=stem + ".MAP", tfs_path=stem + ".TFS"))
+            (self.root / (stem + ".MAP")).write_bytes(bytes([i]))
+        self.first = self.root / rows[0].map_path
+        for module in (service, service._base):
+            self.enterContext(patch.object(module, "parse_usa_registry", return_value=rows))
+        self.enterContext(patch.object(service, "_PARALLEL_READS", True))
+        self.library = object.__new__(service.LocalAssetLibrary)
+        self.library.root = self.root
+        self.library.project_path = None
+        self.library.progress = lambda text: None
+
+    def test_index_matches_reference_including_missing_files_and_progress(self):
+        import threading
+        from unittest.mock import patch
+
+        owner = threading.get_ident()
+        progress = []
+
+        def update(text):
+            self.assertEqual(threading.get_ident(), owner)
+            progress.append(text)
+
+        self.library.progress = update
+        expected = self.service._base.LocalAssetLibrary._snapshot(self.library)
+        messages = progress.copy()
+        progress.clear()
+        with patch.object(self.service, "_read_digest", wraps=self.service._read_digest) as read:
+            actual = self.library._snapshot()
+        self.assertEqual(list(actual.items()), list(expected.items()))
+        self.assertEqual(read.call_count, 70)
+        self.assertIsNone(actual["MAP/R00.TFS"])
+        self.assertEqual(len(messages), 3)
+        self.assertEqual(progress, messages)
+        self.assertFalse(any(t.name.startswith("DW1Asset") for t in threading.enumerate()))
+        factory = self.service.load_editor_asset_library
+        self.assertIs(factory.__globals__["LocalAssetLibrary"], self.service.LocalAssetLibrary)
+
+    def test_same_size_and_timestamp_replacement_blocks_publication(self):
+        import os
+        from unittest.mock import patch
+
+        before = self.library._snapshot()
+        stat = self.first.stat()
+        self.first.write_bytes(b"X")
+        os.utime(self.first, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        with patch.object(self.service._base, "_atomic") as publish:
+            with self.assertRaisesRegex(ValueError, "changed while indexing"):
+                self.library._verify_index_sources(before, (self.root / "marker", b"x"))
+            publish.assert_not_called()
+        self.first.unlink()
+        self.assertIsNone(self.library._snapshot()["MAP/R00.MAP"])
+
+    def test_read_failure_and_cancellation_propagate(self):
+        from unittest.mock import patch
+        with patch.object(self.service, "_read_digest", side_effect=PermissionError("blocked")):
+            with self.assertRaisesRegex(PermissionError, "blocked"):
+                self.library._snapshot()
+
+        def cancel(text):
+            if "32/" in text:
+                raise RuntimeError("cancelled")
+
+        self.library.progress = cancel
+        with self.assertRaisesRegex(RuntimeError, "cancelled"):
+            self.library._snapshot()
+
+    def test_thread_limit_falls_back_to_full_sequential_check(self):
+        from unittest.mock import patch
+        expected = self.service._base.LocalAssetLibrary._snapshot(self.library)
+        submit = self.service.ThreadPoolExecutor.submit
+        calls = []
+
+        def limited(pool, func, *args):
+            calls.append(func)
+            if len(calls) == 2:
+                raise RuntimeError("can't start new thread")
+            return submit(pool, func, *args)
+
+        with patch.object(self.service.ThreadPoolExecutor, "submit", limited):
+            self.assertEqual(self.library._snapshot(), expected)
+        self.assertEqual(len(calls), 2)
+
+    def test_recheck_rejects_late_source_alias(self):
+        original = self.root / "before"
+        self.first.rename(original)
+        try:
+            self.first.symlink_to(original)
+        except OSError as error:
+            self.skipTest(str(error))
+        with self.assertRaises(ValueError):
+            self.library._snapshot()
+        self.first.unlink()
+        original.rename(self.first)
+
+        def swap(text):
+            if "32/" in text:
+                self.first.rename(original)
+                self.first.symlink_to(original)
+
+        self.library.progress = swap
+        with self.assertRaises(ValueError):
+            self.library._snapshot()
+
+
 class ReleaseChecks(unittest.TestCase):
     def test_heater_profiles_preserve_archived_ids_and_crop_aware_footprint(self):
         from tools.map_editor import native_scenery as scenery, winter_scenery

@@ -1,3 +1,13 @@
+# Studio R63 preview
+
+[Build the preview from Test 2](../../tools/launcher/map_maker_bundle/README.md) · [R61 test report](R61-Testverslag.md) · [R57](R57-Testverslag.md) · [R54](R54-Testverslag.md) · [R52](R52-Testverslag.md)
+
+R63 reads two asset files at a time on Windows and keeps both full source checks. It falls back to sequential reads if the workers cannot start. The public Windows download remains Test 2.
+
+All 27 Windows interaction scenarios passed under Wine (295 checks). In two runs of 25 custom map openings each, the median was 8.42 seconds in R61 and 8.58 seconds in R63. These runs did not establish a speedup for opening a complete map. The remaining R63 regression tests and native Windows verification are still pending.
+
+---
+
 # Studio R50
 
 The [Dutch test report](R50-Testverslag.md) covers comparing repeated original script entries, the private disc check and long editing sessions. To inspect a repeated script, select the second NPC in Native Forest · Upper path (map 3), expand **Conversation** and choose **Compare entries…**. In Grey Lord’s Mansion (53) and Beetle Land (106), choose **81 · Interact** under **Tile Events**. Switching entries changes only the read-only view.
